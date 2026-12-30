@@ -212,13 +212,32 @@
           </div>
 
           <div class="mp-room-code-box" id="roomCodeBox">
-            <span style="font-size:0.75rem;color:var(--text-muted);font-weight:600;">Bagikan Kode Room ini (maks 8 pemain):</span>
+            <span style="font-size:0.75rem;color:var(--text-muted);font-weight:600;">Bagikan Kode Room ini ke teman (maks 8 pemain):</span>
             <div class="mp-code-big" id="roomCodeDisplay">UL0000</div>
+            <div class="mp-members-head" id="roomMembersTitle"><span class="live-dot"></span><span>Pemain di Room (1 / 8)</span></div>
             <div class="mp-room-members" id="roomMembersList"></div>
-            <button type="button" class="mp-mini-btn" id="copyCodeBtn" style="align-self:center;margin-top:4px;">Salin Kode Room</button>
+            <div class="mp-copy-row">
+              <button type="button" class="mp-mini-btn" id="copyCodeBtn">Salin Kode</button>
+              <button type="button" class="mp-mini-btn primary" id="copyInviteLinkBtn">Salin Link Undangan</button>
+            </div>
           </div>
 
-          <div class="mp-grid-2">
+          <!-- Host Game Picker & Start Button (Visible once Host creates Room!) -->
+          <div class="mp-launch-box" id="onlineHostLaunchBox">
+            <div class="mp-field">
+              <label for="onlineGameSelect">Pilih Permainan untuk Dimainkan Bersama</label>
+              <select id="onlineGameSelect" class="mp-input"></select>
+            </div>
+            <button type="button" class="mp-btn-start" id="startOnlineGameBtn">Mulai Bermain Sekarang!</button>
+            <span id="hostLaunchHint" style="font-size:0.74rem;color:var(--text-muted);text-align:center;">Menunggu teman bergabung ke Room...</span>
+          </div>
+
+          <!-- Guest Waiting Notice -->
+          <div class="mp-wait-box" id="onlineGuestWaitBox">
+            Menunggu Host memilih permainan dan menekan <strong>Mulai Bermain</strong>...
+          </div>
+
+          <div class="mp-grid-2" id="onlineJoinControls">
             <button type="button" class="mp-btn-full" id="createRoomBtn">Buat Room Baru</button>
             <div style="display:flex;gap:6px;">
               <input id="joinCodeIn" class="mp-input" type="text" placeholder="Kode (UL...)" maxlength="8" style="flex:1;min-width:0;text-transform:uppercase;" />
@@ -797,8 +816,16 @@
       wsUrlIn: document.getElementById('wsUrlIn'),
       roomCodeBox: document.getElementById('roomCodeBox'),
       roomCodeDisplay: document.getElementById('roomCodeDisplay'),
+      roomMembersTitle: document.getElementById('roomMembersTitle'),
       roomMembersList: document.getElementById('roomMembersList'),
       copyCodeBtn: document.getElementById('copyCodeBtn'),
+      copyInviteLinkBtn: document.getElementById('copyInviteLinkBtn'),
+      onlineHostLaunchBox: document.getElementById('onlineHostLaunchBox'),
+      onlineGameSelect: document.getElementById('onlineGameSelect'),
+      startOnlineGameBtn: document.getElementById('startOnlineGameBtn'),
+      hostLaunchHint: document.getElementById('hostLaunchHint'),
+      onlineGuestWaitBox: document.getElementById('onlineGuestWaitBox'),
+      onlineJoinControls: document.getElementById('onlineJoinControls'),
       createRoomBtn: document.getElementById('createRoomBtn'),
       joinCodeIn: document.getElementById('joinCodeIn'),
       joinRoomBtn: document.getElementById('joinRoomBtn'),
@@ -831,6 +858,14 @@
     mpEl.onlineNameIn.value = MP.myName;
     mpEl.wsUrlIn.value = MP.wsUrl;
 
+    // Populate Host's Online Room Game Selector dynamically from CATALOG
+    CATALOG.forEach((m, i) => {
+      const opt = document.createElement('option');
+      opt.value = m.id;
+      opt.textContent = `${String(i + 1).padStart(2, '0')}. ${m.title} (${m.category})`;
+      mpEl.onlineGameSelect.appendChild(opt);
+    });
+
     const isLocalServer = location.protocol === 'http:' && (
       location.hostname === 'localhost' ||
       location.hostname === '127.0.0.1' ||
@@ -850,9 +885,43 @@
     function hideMpAlert() { mpEl.mpAlert.className = 'mp-alert'; }
 
     function renderRoomMembers() {
-      mpEl.roomMembersList.innerHTML = MP.players.map((p, idx) =>
-        `<span class="mp-member-tag ${p.role === 'host' ? 'host' : ''}">${idx + 1}. ${escapeTxt(p.name)}${p.role === 'host' ? ' (Host)' : ''}</span>`
-      ).join('');
+      const count = MP.players.length;
+      mpEl.roomMembersTitle.innerHTML = `<span class="live-dot"></span><span>Pemain di Room (${count} / ${MP.MAX_PLAYERS})</span>`;
+      if (!count) {
+        mpEl.roomMembersList.innerHTML = '<span style="font-size:0.78rem;color:var(--text-muted);">Belum ada pemain terhubung.</span>';
+      } else {
+        mpEl.roomMembersList.innerHTML = MP.players.map((p, idx) => {
+          const isHost = p.role === 'host';
+          const isMe = MP.mode === 'online' && p.id === MP.myId;
+          return `<span class="mp-member-tag ${isHost ? 'host' : ''} ${isMe ? 'me' : ''}">
+            <span class="online-dot"></span>
+            <span>${idx + 1}. ${escapeTxt(p.name)}${isHost ? ' (Host)' : ''}${isMe ? ' · Anda' : ''}</span>
+          </span>`;
+        }).join('');
+      }
+
+      const inOnlineRoom = MP.mode === 'online' && MP.connected;
+      mpEl.roomCodeBox.classList.toggle('show', inOnlineRoom);
+      mpEl.onlineJoinControls.style.display = inOnlineRoom ? 'none' : 'grid';
+
+      const isHostInRoom = inOnlineRoom && MP.role === 'host';
+      const isGuestInRoom = inOnlineRoom && MP.role !== 'host';
+
+      mpEl.onlineHostLaunchBox.classList.toggle('show', isHostInRoom);
+      mpEl.onlineGuestWaitBox.classList.toggle('show', isGuestInRoom);
+
+      if (isHostInRoom) {
+        if (count >= 2) {
+          mpEl.startOnlineGameBtn.textContent = `Mulai Bermain Sekarang (${count} Pemain)!`;
+          mpEl.hostLaunchHint.textContent = `${count} pemain siap! Klik tombol hijau di atas untuk langsung masuk ke permainan bersama.`;
+        } else {
+          mpEl.startOnlineGameBtn.textContent = 'Mulai Bermain (Menunggu Teman...)';
+          mpEl.hostLaunchHint.textContent = 'Bagikan Kode / Link Undangan di atas. Nama teman yang masuk akan langsung muncul di sini.';
+        }
+      } else if (isGuestInRoom) {
+        const hostPlayer = MP.players.find(p => p.role === 'host');
+        mpEl.onlineGuestWaitBox.innerHTML = `Berhasil bergabung bersama <strong>${count} pemain</strong>! Menunggu Host <strong>${escapeTxt(hostPlayer ? hostPlayer.name : '')}</strong> menekan <strong>Mulai Bermain</strong>...`;
+      }
     }
 
     function renderLeaderboardModal() {
@@ -1060,7 +1129,22 @@
     mpEl.applyLocalBtn.addEventListener('click', () => { const names = [...mpEl.localNamesGrid.querySelectorAll('input')].map(i => i.value); MP.startLocalMulti(names); syncMpUI(); closeMpModal(); if (activeRoute !== 'home') navigateTo(activeRoute, false, false); });
     mpEl.createRoomBtn.addEventListener('click', () => { const n = mpEl.onlineNameIn.value.trim() || 'Host'; if (mpEl.transportSel.value === 'ws') MP.createWsRoom(n, mpEl.wsUrlIn.value); else MP.createPeerRoom(n); });
     mpEl.joinRoomBtn.addEventListener('click', () => { const n = mpEl.onlineNameIn.value.trim() || 'Tamu'; const c = mpEl.joinCodeIn.value.trim(); if (mpEl.transportSel.value === 'ws') MP.joinWsRoom(n, mpEl.wsUrlIn.value, c); else MP.joinPeerRoom(n, c); });
-    mpEl.copyCodeBtn.addEventListener('click', () => { navigator.clipboard?.writeText(MP.roomCode).catch(() => {}); mpEl.copyCodeBtn.textContent = 'Tersalin!'; setTimeout(() => { mpEl.copyCodeBtn.textContent = 'Salin Kode Room'; }, 1400); });
+    mpEl.copyCodeBtn.addEventListener('click', () => {
+      navigator.clipboard?.writeText(MP.roomCode).catch(() => {});
+      mpEl.copyCodeBtn.textContent = 'Tersalin!';
+      setTimeout(() => { mpEl.copyCodeBtn.textContent = 'Salin Kode'; }, 1400);
+    });
+    mpEl.copyInviteLinkBtn.addEventListener('click', () => {
+      const inviteUrl = `${location.origin}${location.pathname}?room=${encodeURIComponent(MP.roomCode)}`;
+      navigator.clipboard?.writeText(inviteUrl).catch(() => {});
+      mpEl.copyInviteLinkBtn.textContent = 'Link Tersalin!';
+      setTimeout(() => { mpEl.copyInviteLinkBtn.textContent = 'Salin Link Undangan'; }, 1600);
+    });
+    mpEl.startOnlineGameBtn.addEventListener('click', () => {
+      const chosenMod = mpEl.onlineGameSelect.value || 'tebak-gambar';
+      closeMpModal();
+      launchModuleWithSync(chosenMod);
+    });
     mpEl.disconnectOnlineBtn.addEventListener('click', () => { MP.setSolo(); mpEl.roomCodeBox.classList.remove('show'); syncMpUI(); showMpAlert('Anda keluar dari Room Online.', 'info'); });
     mpEl.mpNextTurnBtn.addEventListener('click', advanceLocalTurn);
     mpEl.mpRematchBtn.addEventListener('click', () => MP.requestRematch());
@@ -1075,6 +1159,16 @@
     renderCatalog();
     const initHash = window.location.hash.replace('#', '');
     if (MODULE_MAP[initHash]) navigateTo(initHash, false, false);
+
+    // Auto-open Mabar Online modal if user opened an invite link (?room=ULXXXX)
+    const inviteRoom = new URLSearchParams(location.search).get('room');
+    if (inviteRoom && inviteRoom.trim().length >= 4) {
+      mpEl.joinCodeIn.value = inviteRoom.trim().toUpperCase();
+      mpEl.mpTabs.querySelectorAll('.mp-tab').forEach(x => x.classList.toggle('active', x.dataset.pane === 'online'));
+      document.querySelectorAll('.mp-pane').forEach(p => p.classList.toggle('active', p.id === 'pane-online'));
+      openMpModal();
+      showMpAlert(`Undangan Room ${inviteRoom.trim().toUpperCase()} terdeteksi! Masukkan nama Anda lalu klik Gabung.`, 'info');
+    }
   </script>
 </body>
 </html>

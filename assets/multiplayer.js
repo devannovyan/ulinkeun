@@ -8,6 +8,28 @@
 (function (global) {
   const PEER_PREFIX = 'ulinkeun-game-rm-';
   const MAX_PLAYERS = 8;
+  const PEER_OPTIONS = {
+    debug: 0,
+    config: {
+      iceServers: [
+        { urls: 'stun:stun.l.google.com:19302' },
+        { urls: 'stun:stun1.l.google.com:19302' },
+        { urls: 'stun:stun2.l.google.com:19302' },
+        { urls: 'stun:stun.cloudflare.com:3478' }
+      ]
+    }
+  };
+
+  function safeSend(conn, payload) {
+    if (!conn) return;
+    if (conn.open) {
+      try { conn.send(payload); } catch {}
+    } else {
+      conn.once('open', () => {
+        try { conn.send(payload); } catch {}
+      });
+    }
+  }
 
   function makeLive() {
     return { score: 0, progress: 0, detail: '-', finished: false, won: false };
@@ -37,6 +59,8 @@
     _peer: null,
     _hostConns: new Map(), // Host only: playerId -> PeerJS DataConnection
     _guestConn: null,      // Guest only: PeerJS DataConnection to host
+    _helloTimer: null,
+    _joinTimeout: null,
     _nextPeerNum: 2,
     _ws: null,
     _listeners: {},
@@ -167,6 +191,8 @@
     // ONLINE CLEANUP
     // =========================================================================
     disconnectOnline() {
+      if (this._helloTimer) { clearInterval(this._helloTimer); this._helloTimer = null; }
+      if (this._joinTimeout) { clearTimeout(this._joinTimeout); this._joinTimeout = null; }
       this._hostConns.forEach(c => { try { c.close(); } catch {} });
       this._hostConns.clear();
       if (this._guestConn) { try { this._guestConn.close(); } catch {} this._guestConn = null; }
@@ -194,9 +220,9 @@
       this.players = [{ id: 'p1', name: this.myName, role: 'host', wins: 0, live: makeLive() }];
       const code = this.generateCode();
       this.roomCode = code;
-      this.emit('status', `Membuat Room PeerJS (${code}) hingga ${MAX_PLAYERS} pemain...`);
+      this.emit('status', `Membuat Room (${code}) hingga ${MAX_PLAYERS} pemain...`);
 
-      const peer = new global.Peer(PEER_PREFIX + code);
+      const peer = new global.Peer(PEER_PREFIX + code, PEER_OPTIONS);
       this._peer = peer;
 
       peer.on('open', () => {
@@ -207,23 +233,27 @@
 
       peer.on('connection', (conn) => {
         if (this.players.length >= MAX_PLAYERS) {
-          conn.on('open', () => {
-            conn.send({ type: 'ROOM_ERROR', error: `Room penuh (maks ${MAX_PLAYERS} pemain).` });
-            setTimeout(() => conn.close(), 150);
-          });
+          safeSend(conn, { type: 'ROOM_ERROR', error: `Room penuh (maks ${MAX_PLAYERS} pemain).` });
+          setTimeout(() => { try { conn.close(); } catch {} }, 250);
           return;
         }
 
         const pid = `p${this._nextPeerNum++}`;
         this._hostConns.set(pid, conn);
 
+        // Two-way handshake: notify guest immediately when channel opens on Host side
+        safeSend(conn, { type: 'HOST_READY', code: this.roomCode });
+
         conn.on('data', (payload) => {
           if (payload && payload.type === 'JOIN_HELLO') {
-            const gName = String(payload.name || `Pemain ${this.players.length + 1}`).slice(0, 18);
-            this.players.push({ id: pid, name: gName, role: 'guest', wins: 0, live: makeLive() });
-            // Send welcome + full roster to new guest
+            const existing = this.getPlayer(pid);
+            let gName = existing ? existing.name : String(payload.name || `Pemain ${this.players.length + 1}`).trim().slice(0, 18);
+            if (!gName) gName = `Pemain ${this.players.length + 1}`;
+            if (!existing) {
+              this.players.push({ id: pid, name: gName, role: 'guest', wins: 0, live: makeLive() });
+            }
             const rosterSnap = this.players.map(p => ({ id: p.id, name: p.name, role: p.role }));
-            conn.send({
+            safeSend(conn, {
               type: 'WELCOME',
               myId: pid,
               code: this.roomCode,
@@ -231,9 +261,11 @@
               module: this.activeModule,
               seed: this.matchSeed
             });
-            // Broadcast updated roster to all guests
-            this._hostBroadcast({ type: 'ROSTER_UPDATE', roster: rosterSnap, joinedName: gName }, pid);
-            this.emit('connected', { code: this.roomCode, transport: 'peerjs', role: 'host', joinedName: gName });
+            // Broadcast updated roster to all OTHER guests
+            this._hostBroadcast({ type: 'ROSTER_UPDATE', roster: rosterSnap, joinedName: existing ? '' : gName }, pid);
+            if (!existing) {
+              this.emit('connected', { code: this.roomCode, transport: 'peerjs', role: 'host', joinedName: gName });
+            }
             this.emit('state');
             return;
           }
@@ -242,19 +274,22 @@
           this._handleIncoming(pid, payload);
         });
 
-        conn.on('close', () => {
+        const handleLeave = () => {
+          if (!this._hostConns.has(pid)) return;
           this._hostConns.delete(pid);
           const left = this.getPlayer(pid);
           this.players = this.players.filter(p => p.id !== pid);
           const rosterSnap = this.players.map(p => ({ id: p.id, name: p.name, role: p.role }));
           this._hostBroadcast({ type: 'ROSTER_UPDATE', roster: rosterSnap, leftName: left ? left.name : 'Pemain' });
-          this.emit('peer_left', { name: left ? left.name : 'Pemain' });
+          if (left) this.emit('peer_left', { name: left.name });
           this.emit('state');
-        });
+        };
+        conn.on('close', handleLeave);
+        conn.on('error', handleLeave);
       });
 
       peer.on('error', (err) => {
-        this.emit('error', `PeerJS gagal: ${err.type || err.message}. Coba ulangi atau gunakan Server Lokal.`);
+        this.emit('error', `Koneksi Room gagal: ${err.type || err.message}. Coba klik Buat Room Baru lagi.`);
       });
     },
 
@@ -262,7 +297,7 @@
       if (typeof global.Peer === 'undefined') {
         return this.emit('error', 'PeerJS belum termuat (butuh koneksi internet). Gunakan Server Lokal LAN atau Mabar Lokal.');
       }
-      const code = String(rawCode || '').toUpperCase().trim();
+      const code = String(rawCode || '').toUpperCase().replace(/[^A-Z0-9]/g, '').trim();
       if (code.length < 4) return this.emit('error', 'Masukkan kode Room yang valid (contoh: UL4829).');
 
       this.disconnectOnline();
@@ -274,24 +309,58 @@
       this.roomCode = code;
       this.emit('status', `Menghubungkan ke Room ${code}...`);
 
-      const peer = new global.Peer();
+      const peer = new global.Peer(undefined, PEER_OPTIONS);
       this._peer = peer;
 
+      // Guard against silent hang (e.g. wrong code or firewall)
+      this._joinTimeout = setTimeout(() => {
+        if (!this.connected) {
+          this.emit('error', `Tidak dapat terhubung ke Room ${code}. Pastikan Kode Room benar & Host masih membuka halaman Ulinkeun.`);
+        }
+      }, 12000);
+
       peer.on('open', () => {
-        const conn = peer.connect(PEER_PREFIX + code, { reliable: true });
+        const conn = peer.connect(PEER_PREFIX + code, { reliable: true, serialization: 'json' });
         this._guestConn = conn;
+        let welcomed = false;
+
+        const sendHello = () => {
+          if (welcomed || !conn.open) return;
+          try { conn.send({ type: 'JOIN_HELLO', name: this.myName }); } catch {}
+        };
 
         conn.on('open', () => {
-          conn.send({ type: 'JOIN_HELLO', name: this.myName });
+          sendHello();
+          // Retry handshake every 1.4s until WELCOME arrives
+          let tries = 0;
+          this._helloTimer = setInterval(() => {
+            tries++;
+            if (welcomed || tries > 6) {
+              clearInterval(this._helloTimer);
+              this._helloTimer = null;
+              return;
+            }
+            sendHello();
+          }, 1400);
         });
 
         conn.on('data', (payload) => {
           if (!payload) return;
+          if (payload.type === 'HOST_READY') {
+            sendHello();
+            return;
+          }
           if (payload.type === 'ROOM_ERROR') {
+            welcomed = true;
+            if (this._helloTimer) { clearInterval(this._helloTimer); this._helloTimer = null; }
+            if (this._joinTimeout) { clearTimeout(this._joinTimeout); this._joinTimeout = null; }
             this.emit('error', payload.error);
             return;
           }
           if (payload.type === 'WELCOME') {
+            welcomed = true;
+            if (this._helloTimer) { clearInterval(this._helloTimer); this._helloTimer = null; }
+            if (this._joinTimeout) { clearTimeout(this._joinTimeout); this._joinTimeout = null; }
             this.connected = true;
             this.myId = payload.myId;
             this.syncRosterFromServer(payload.roster || []);
@@ -304,13 +373,22 @@
           }
           if (payload.type === 'ROSTER_UPDATE') {
             this.syncRosterFromServer(payload.roster || []);
+            if (payload.joinedName) {
+              this.emit('connected', { code: this.roomCode, transport: 'peerjs', role: 'guest', joinedName: payload.joinedName });
+            }
             if (payload.leftName) this.emit('peer_left', { name: payload.leftName });
             return;
           }
           this._handleIncoming(payload.fromId || 'p1', payload);
         });
 
+        conn.on('error', (err) => {
+          this.emit('error', `Koneksi ke Room ${code} bermasalah: ${err.type || err.message}`);
+        });
+
         conn.on('close', () => {
+          if (this._helloTimer) { clearInterval(this._helloTimer); this._helloTimer = null; }
+          if (this._joinTimeout) { clearTimeout(this._joinTimeout); this._joinTimeout = null; }
           this.connected = false;
           this.emit('peer_left', { name: 'Host' });
           this.emit('state');
@@ -318,7 +396,11 @@
       });
 
       peer.on('error', (err) => {
-        this.emit('error', `Gagal gabung Room ${code}: ${err.type || err.message}`);
+        if (this._joinTimeout) { clearTimeout(this._joinTimeout); this._joinTimeout = null; }
+        const friendly = err.type === 'peer-unavailable'
+          ? `Room ${code} tidak ditemukan. Periksa kembali Kode Room dari Host.`
+          : `Gagal gabung Room ${code}: ${err.type || err.message}`;
+        this.emit('error', friendly);
       });
     },
 
