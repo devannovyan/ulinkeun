@@ -1,0 +1,2030 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Tebak Gambar — Adu Cepat Menggambar &amp; Menebak (2–8 Pemain)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --font-sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      --font-mono: "JetBrains Mono", Consolas, monospace;
+      --bg: #f1f5f9;
+      --surface: #ffffff;
+      --surface-soft: #f8fafc;
+      --border: #e2e8f0;
+      --border-strong: #cbd5e1;
+      --text: #0f172a;
+      --text-secondary: #475569;
+      --text-muted: #64748b;
+      --primary: #0f766e;
+      --primary-hover: #0d5f59;
+      --primary-soft: #ecfdf5;
+      --accent: #d97706;
+      --accent-soft: #fef3c7;
+      --rose: #e11d48;
+      --emerald: #059669;
+      --canvas-bg: #fffdf9;
+      --radius-lg: 16px;
+      --radius-md: 12px;
+      --shadow-sm: 0 4px 12px rgba(15, 23, 42, 0.06);
+      --shadow-md: 0 14px 32px rgba(15, 23, 42, 0.16);
+    }
+
+    [data-theme="dark"] {
+      --bg: #0f1419;
+      --surface: #161d24;
+      --surface-soft: #1d2630;
+      --border: #2a3542;
+      --border-strong: #3b4959;
+      --text: #f1f5f9;
+      --text-secondary: #cbd5e1;
+      --text-muted: #94a3b8;
+      --primary: #14b8a6;
+      --primary-hover: #0d9488;
+      --primary-soft: rgba(20, 184, 166, 0.16);
+      --accent: #f59e0b;
+      --accent-soft: rgba(245, 158, 11, 0.18);
+      --canvas-bg: #fffdf9;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: var(--font-sans);
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      transition: background-color 0.2s, color 0.2s;
+    }
+    .top-trim { height: 4px; background: linear-gradient(90deg, #0f766e, #3b82f6, #f59e0b); }
+    html.is-embedded .top-trim, html.is-embedded #themeToggle { display: none !important; }
+
+    .app {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: clamp(10px, 2vw, 18px) clamp(10px, 2.2vw, 20px) 32px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .brand { display: flex; align-items: center; gap: 11px; }
+    .brand-logo {
+      width: 40px; height: 40px; border-radius: 11px;
+      background: linear-gradient(135deg, #0f766e, #2563eb);
+      color: #fff; display: grid; place-items: center;
+      box-shadow: 0 4px 12px rgba(15, 118, 110, 0.28);
+      flex-shrink: 0;
+    }
+    .brand-title { font-size: 1.16rem; font-weight: 800; letter-spacing: -0.02em; }
+    .brand-sub { font-size: 0.76rem; color: var(--text-muted); }
+
+    .actions { display: flex; gap: 7px; flex-wrap: wrap; align-items: center; }
+    .icon-btn {
+      height: 34px; padding: 0 11px; border-radius: 8px;
+      border: 1px solid var(--border); background: var(--surface);
+      color: var(--text-secondary); font-family: var(--font-sans);
+      font-size: 0.78rem; font-weight: 700; cursor: pointer;
+      display: inline-flex; align-items: center; gap: 6px;
+    }
+    .icon-btn:hover { color: var(--text); border-color: var(--border-strong); background: var(--surface-soft); }
+    .icon-btn.accent { background: var(--primary); border-color: var(--primary); color: #fff; }
+    .icon-btn.accent:hover { background: var(--primary-hover); }
+
+    /* Match Status Bar */
+    .match-hud {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 10px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      box-shadow: var(--shadow-sm);
+    }
+    .hud-group { display: flex; align-items: center; gap: 9px; flex-wrap: wrap; }
+    .pill-tag {
+      padding: 4px 10px; border-radius: 999px;
+      font-size: 0.72rem; font-weight: 800;
+      background: var(--primary-soft); color: var(--primary);
+      display: inline-flex; align-items: center; gap: 5px;
+    }
+    .pill-tag.warn { background: var(--accent-soft); color: var(--accent); }
+    .word-clue {
+      font-family: var(--font-mono);
+      font-size: clamp(0.95rem, 2.2vw, 1.24rem);
+      font-weight: 800;
+      letter-spacing: 0.18em;
+      color: var(--text);
+      padding: 4px 13px;
+      border-radius: 9px;
+      background: var(--surface-soft);
+      border: 1.5px dashed var(--border-strong);
+    }
+    .timer-box {
+      display: flex; align-items: center; gap: 8px;
+      font-family: var(--font-mono); font-weight: 800; font-size: 0.92rem;
+    }
+    .timer-bar-wrap { width: 92px; height: 8px; border-radius: 999px; background: var(--border); overflow: hidden; }
+    .timer-bar-fill { height: 100%; width: 100%; background: linear-gradient(90deg, #10b981, #f59e0b); transition: width 0.3s linear; }
+
+    /* Workspace */
+    .studio-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.65fr) minmax(290px, 0.95fr);
+      gap: 14px;
+      align-items: start;
+    }
+
+    .canvas-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 12px;
+      box-shadow: var(--shadow-sm);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .canvas-stage {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 10;
+      border-radius: 12px;
+      overflow: hidden;
+      background: var(--canvas-bg);
+      border: 2px solid var(--border-strong);
+      touch-action: none;
+      user-select: none;
+    }
+    canvas#drawCanvas { width: 100%; height: 100%; display: block; cursor: crosshair; touch-action: none; }
+    canvas#drawCanvas.readonly { cursor: default; }
+
+    /* Overlay */
+    .canvas-overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.85);
+      backdrop-filter: blur(5px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 10;
+      color: #f8fafc;
+      text-align: center;
+    }
+    .canvas-overlay.open { display: flex; }
+    .overlay-box {
+      max-width: 500px;
+      width: 100%;
+      max-height: 100%;
+      overflow-y: auto;
+      background: rgba(22, 29, 36, 0.96);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 16px;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
+      align-items: center;
+      box-shadow: 0 20px 44px rgba(0, 0, 0, 0.45);
+    }
+    .overlay-box h3 { font-size: 1.15rem; font-weight: 800; color: #ffffff; }
+    .overlay-box p { font-size: 0.84rem; color: #cbd5e1; line-height: 1.5; }
+    .secret-word-pill {
+      padding: 10px 22px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, #0f766e, #059669);
+      color: #ffffff;
+      font-family: var(--font-mono);
+      font-size: 1.45rem;
+      font-weight: 800;
+      letter-spacing: 0.12em;
+      box-shadow: 0 8px 20px rgba(5, 150, 105, 0.35);
+    }
+    .word-choices {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      width: 100%;
+    }
+    .choice-btn {
+      padding: 11px 8px;
+      border-radius: 11px;
+      border: 1.5px solid rgba(20, 184, 166, 0.48);
+      background: rgba(15, 118, 110, 0.25);
+      color: #ffffff;
+      font-family: var(--font-sans);
+      font-weight: 800;
+      font-size: 0.86rem;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      align-items: center;
+      transition: transform 0.14s, background-color 0.14s;
+    }
+    .choice-btn:hover { background: #0f766e; transform: translateY(-2px); }
+    .choice-btn small { font-size: 0.67rem; font-weight: 600; color: #a7f3d0; }
+
+    /* Final Recap Table inside Overlay */
+    .recap-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.8rem;
+      text-align: left;
+      background: rgba(255, 255, 255, 0.05);
+      border-radius: 10px;
+      overflow: hidden;
+    }
+    .recap-table th, .recap-table td {
+      padding: 7px 10px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.09);
+    }
+    .recap-table th { font-size: 0.68rem; text-transform: uppercase; color: #94a3b8; }
+    .recap-table tr.champ-row { background: rgba(245, 158, 11, 0.18); color: #fef08a; font-weight: 800; }
+
+    .btn {
+      height: 38px; padding: 0 16px; border-radius: 9px;
+      border: 1px solid transparent; font-family: var(--font-sans);
+      font-size: 0.84rem; font-weight: 700; cursor: pointer;
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-primary:hover { background: var(--primary-hover); }
+    .btn-amber { background: #d97706; color: #fff; }
+    .btn-amber:hover { background: #b45309; }
+    .btn-ghost { background: rgba(255,255,255,0.1); color: #f8fafc; border-color: rgba(255,255,255,0.2); }
+
+    /* Drawing Toolbar */
+    .draw-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .draw-toolbar.disabled { opacity: 0.4; pointer-events: none; }
+    .palette { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
+    .swatch {
+      width: 24px; height: 24px; border-radius: 50%;
+      border: 2px solid transparent; cursor: pointer;
+      box-shadow: inset 0 0 0 1px rgba(0,0,0,0.18);
+      transition: transform 0.12s;
+    }
+    .swatch:hover { transform: scale(1.12); }
+    .swatch.active { border-color: var(--text); transform: scale(1.16); }
+
+    .tool-group { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
+    .tool-btn {
+      height: 30px; min-width: 30px; padding: 0 9px;
+      border-radius: 7px; border: 1px solid var(--border);
+      background: var(--surface-soft); color: var(--text-secondary);
+      font-family: var(--font-sans); font-size: 0.74rem; font-weight: 700;
+      cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 4px;
+    }
+    .tool-btn.active { background: var(--primary); border-color: var(--primary); color: #fff; }
+    .size-dot { border-radius: 50%; background: currentColor; display: inline-block; }
+
+    /* Drawer Done Bar (No Time Limit While Drawing -> Click OK to Start 10s Guess Phase) */
+    .drawer-done-bar {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: var(--accent-soft);
+      border: 1.5px solid var(--accent);
+    }
+    .drawer-done-bar.show { display: flex; }
+    .drawer-done-bar span { font-size: 0.79rem; font-weight: 700; color: var(--text); }
+    .btn-finish-draw {
+      height: 36px; padding: 0 15px; border-radius: 9px; border: none;
+      background: linear-gradient(135deg, #059669, #0f766e);
+      color: #ffffff; font-family: var(--font-sans);
+      font-size: 0.82rem; font-weight: 800; cursor: pointer;
+      box-shadow: 0 4px 12px rgba(5, 150, 105, 0.32);
+    }
+    .btn-finish-draw:hover { filter: brightness(1.06); }
+
+    .timer-bar-fill.urgent { background: linear-gradient(90deg, #e11d48, #f97316); }
+    .timer-bar-fill.unlimited { background: linear-gradient(90deg, #0f766e, #10b981); }
+
+    .g-chip.submitted { opacity: 0.55; pointer-events: none; background: var(--emerald); color: #fff; border-color: var(--emerald); }
+
+    /* Local 1-Device Guesser Selector Bar */
+    .local-guesser-bar {
+      display: none;
+      padding: 9px 11px;
+      border-radius: 10px;
+      background: var(--primary-soft);
+      border: 1px dashed var(--primary);
+      flex-direction: column;
+      gap: 7px;
+    }
+    .local-guesser-bar.show { display: flex; }
+    .local-bar-head {
+      font-size: 0.75rem; font-weight: 800; color: var(--primary);
+      display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 6px;
+    }
+    .guesser-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+    .g-chip {
+      padding: 5px 10px; border-radius: 999px;
+      border: 1.5px solid var(--primary); background: var(--surface);
+      color: var(--text); font-size: 0.75rem; font-weight: 700; cursor: pointer;
+    }
+    .g-chip.selected { background: var(--primary); color: #fff; }
+    .g-chip.instant-win { border-color: #d97706; color: #b45309; }
+    .g-chip.instant-win:hover { background: #d97706; color: #fff; }
+
+    /* Right Panel */
+    .side-col { display: flex; flex-direction: column; gap: 12px; }
+    .panel-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 12px;
+      box-shadow: var(--shadow-sm);
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+    .panel-head {
+      display: flex; justify-content: space-between; align-items: center;
+      font-size: 0.76rem; font-weight: 800; text-transform: uppercase;
+      letter-spacing: 0.04em; color: var(--text-muted);
+    }
+
+    .players-list { display: flex; flex-direction: column; gap: 6px; max-height: 230px; overflow-y: auto; }
+    .player-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      padding: 7px 10px; border-radius: 9px;
+      background: var(--surface-soft); border: 1px solid var(--border);
+      font-size: 0.81rem;
+    }
+    .player-row.drawing { border-color: var(--accent); background: var(--accent-soft); }
+    .p-left { display: flex; align-items: center; gap: 8px; min-width: 0; }
+    .p-avatar {
+      width: 26px; height: 26px; border-radius: 50%;
+      color: #fff; font-weight: 800; font-size: 0.72rem;
+      display: grid; place-items: center; flex-shrink: 0;
+    }
+    .p-name { font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .p-tag { font-size: 0.65rem; font-weight: 800; padding: 2px 6px; border-radius: 999px; background: rgba(0,0,0,0.08); }
+    .p-right { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+    .win-pips { display: inline-flex; gap: 3px; }
+    .win-pip {
+      width: 10px; height: 10px; border-radius: 50%;
+      border: 1.5px solid var(--border-strong); background: transparent;
+    }
+    .win-pip.filled { background: #10b981; border-color: #059669; }
+    .p-score { font-family: var(--font-mono); font-weight: 800; font-size: 0.8rem; color: var(--primary); min-width: 44px; text-align: right; }
+
+    .chat-log {
+      height: 215px;
+      overflow-y: auto;
+      padding: 8px;
+      border-radius: 10px;
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      font-size: 0.8rem;
+    }
+    .chat-msg { padding: 5px 8px; border-radius: 7px; line-height: 1.4; word-break: break-word; }
+    .chat-msg.sys { background: var(--primary-soft); color: var(--primary); font-weight: 700; }
+    .chat-msg.ok { background: rgba(5, 150, 105, 0.16); color: var(--emerald); font-weight: 800; }
+    .chat-msg.close { background: var(--accent-soft); color: var(--accent); font-weight: 700; }
+    .chat-msg.normal { background: var(--surface); border: 1px solid var(--border); }
+
+    .guess-form { display: flex; gap: 6px; }
+    .guess-input {
+      flex: 1; height: 38px; padding: 0 12px;
+      border-radius: 9px; border: 1.5px solid var(--border-strong);
+      background: var(--surface-soft); color: var(--text);
+      font-family: var(--font-sans); font-size: 0.86rem; font-weight: 600;
+      outline: none;
+    }
+    .guess-input:focus { border-color: var(--primary); background: var(--surface); }
+
+    /* Modals */
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(15, 23, 42, 0.62);
+      backdrop-filter: blur(3px); display: none;
+      align-items: center; justify-content: center; padding: 16px; z-index: 50;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal-panel {
+      width: 100%; max-width: 500px; max-height: 90vh;
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius-lg); overflow: hidden;
+      box-shadow: var(--shadow-md); display: flex; flex-direction: column;
+    }
+    .modal-head {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 14px 18px; border-bottom: 1px solid var(--border); background: var(--surface-soft);
+    }
+    .modal-head h2 { font-size: 1rem; font-weight: 800; }
+    .modal-body {
+      padding: 16px 18px; overflow-y: auto;
+      display: flex; flex-direction: column; gap: 10px;
+      font-size: 0.84rem; color: var(--text-secondary); line-height: 1.55;
+    }
+    .modal-body strong { color: var(--text); }
+    .tut-point {
+      display: flex; gap: 9px; padding: 9px 12px; border-radius: 9px;
+      background: var(--surface-soft); border: 1px solid var(--border); font-size: 0.82rem;
+    }
+    .tut-dot { width: 9px; height: 9px; border-radius: 50%; margin-top: 5px; flex-shrink: 0; }
+    .modal-foot {
+      padding: 12px 18px; border-top: 1px solid var(--border); background: var(--surface-soft);
+      display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;
+    }
+    .optout { display: inline-flex; align-items: center; gap: 6px; font-size: 0.75rem; color: var(--text-muted); cursor: pointer; }
+
+    .setup-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+    .field-col { display: flex; flex-direction: column; gap: 4px; }
+    .field-col label { font-size: 0.73rem; font-weight: 700; color: var(--text-muted); }
+    .field-input {
+      height: 36px; padding: 0 10px; border-radius: 8px;
+      border: 1px solid var(--border-strong); background: var(--surface-soft);
+      color: var(--text); font-family: var(--font-sans); font-size: 0.84rem;
+    }
+
+    @media (max-width: 860px) {
+      .studio-grid { grid-template-columns: 1fr; }
+      .chat-log { height: 155px; }
+    }
+    @media (max-width: 540px) {
+      .brand-sub { display: none; }
+      .word-choices { grid-template-columns: 1fr; }
+      .setup-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="top-trim"></div>
+  <main class="app">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-logo" aria-hidden="true">
+          <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 19l7-7 3 3-7 7-3-3z"/><path d="M18 13l-1.5-7.5L2 2l3.5 14.5L13 18l5-5z"/><path d="M2 2l7.586 7.586"/><circle cx="11" cy="11" r="2"/>
+          </svg>
+        </div>
+        <div>
+          <h1 class="brand-title">Tebak Gambar</h1>
+          <p class="brand-sub">Pelukis menggambar tanpa batas waktu &rarr; klik OK &rarr; 10 detik adu cepat tebak! Target 3&times; benar.</p>
+        </div>
+      </div>
+      <div class="actions">
+        <button id="partySetupBtn" class="icon-btn accent" type="button">Atur Pemain (2–8P)</button>
+        <button id="guideBtn" class="icon-btn" type="button">Cara Main</button>
+        <button id="themeToggle" class="icon-btn" type="button">Tema</button>
+      </div>
+    </header>
+
+    <section class="match-hud">
+      <div class="hud-group">
+        <span class="pill-tag" id="modeBadge">Solo vs Bot</span>
+        <span class="pill-tag warn" id="roundBadge">Ronde 1 · Target 3&times; Benar</span>
+        <span style="font-size:0.8rem;font-weight:700;color:var(--text-secondary);" id="drawerInfo">Pelukis: -</span>
+      </div>
+      <div class="word-clue" id="wordClue">_ _ _ _ _</div>
+      <div class="timer-box">
+        <div class="timer-bar-wrap"><div class="timer-bar-fill unlimited" id="timerFill"></div></div>
+        <span id="timerText">Siap</span>
+      </div>
+    </section>
+
+    <section class="studio-grid">
+      <!-- Left: Canvas Studio -->
+      <div class="canvas-card">
+        <div class="canvas-stage">
+          <canvas id="drawCanvas" width="800" height="500"></canvas>
+          <div class="canvas-overlay open" id="canvasOverlay">
+            <div class="overlay-box" id="overlayBox"></div>
+          </div>
+        </div>
+
+        <div class="draw-toolbar disabled" id="drawToolbar">
+          <div class="palette" id="paletteWrap"></div>
+          <div class="tool-group">
+            <button type="button" class="tool-btn active" data-size="5" title="Kuas Tipis"><span class="size-dot" style="width:5px;height:5px;"></span></button>
+            <button type="button" class="tool-btn" data-size="10" title="Kuas Sedang"><span class="size-dot" style="width:9px;height:9px;"></span></button>
+            <button type="button" class="tool-btn" data-size="18" title="Kuas Tebal"><span class="size-dot" style="width:14px;height:14px;"></span></button>
+            <button type="button" class="tool-btn" id="eraserBtn" title="Penghapus">Hapus</button>
+            <button type="button" class="tool-btn" id="undoBtn" title="Undo">Undo</button>
+            <button type="button" class="tool-btn" id="clearBtn" title="Bersihkan kanvas">Bersih</button>
+            <button type="button" class="tool-btn" id="peekWordBtn" style="display:none;" title="Intip kata rahasia">Intip Kata</button>
+          </div>
+        </div>
+
+        <!-- Drawer Confirm Bar (Finish Drawing -> Open 10s Guessing Countdown) -->
+        <div class="drawer-done-bar" id="drawerDoneBar">
+          <span id="drawerDoneText">Fase Menggambar (tanpa batas waktu) — sudah selesai menggambar?</span>
+          <button type="button" class="btn-finish-draw" id="finishDrawBtn">OK, Selesai Gambar! (Buka Tebakan 10 dtk)</button>
+        </div>
+
+        <!-- Local 1-Device Quick Guesser Panel -->
+        <div class="local-guesser-bar" id="localGuesserBar">
+          <div class="local-bar-head">
+            <span>Waktu Menebak 10 Detik! Pilih nama penebak lalu ketik jawaban &amp; Submit:</span>
+            <button type="button" class="tool-btn" id="evalNowBtn">Evaluasi Sekarang</button>
+          </div>
+          <div class="guesser-chips" id="guesserChips"></div>
+        </div>
+      </div>
+
+      <!-- Right: Scoreboard & Live Submit Chat -->
+      <aside class="side-col">
+        <div class="panel-card">
+          <div class="panel-head">
+            <span>Skor &amp; Target Menang (3&times;)</span>
+            <span id="playerCountLabel">1 Pemain</span>
+          </div>
+          <div class="players-list" id="playersList"></div>
+        </div>
+
+        <div class="panel-card">
+          <div class="panel-head">
+            <span>Jawaban &amp; Submit Tercepat</span>
+            <span id="categoryHint">Kategori: Umum</span>
+          </div>
+          <div class="chat-log" id="chatLog"></div>
+          <form class="guess-form" id="guessForm" autocomplete="off">
+            <input id="guessInput" class="guess-input" type="text" placeholder="Ketik jawaban lalu tekan Submit..." maxlength="44" />
+            <button type="submit" class="btn btn-primary" id="guessBtn">Submit</button>
+          </form>
+        </div>
+      </aside>
+    </section>
+  </main>
+
+  <!-- Tutorial Modal -->
+  <div class="modal-backdrop" id="guideModal" role="dialog" aria-modal="true">
+    <div class="modal-panel">
+      <div class="modal-head">
+        <h2>Panduan Bermain Tebak Gambar</h2>
+        <button type="button" class="icon-btn" id="closeGuideBtn">&times;</button>
+      </div>
+      <div class="modal-body">
+        <p><strong>Tebak Gambar</strong> adalah permainan adu cepat menggambar dan menebak untuk <strong>2 hingga 8 pemain</strong> (Online maupun Lokal) serta mode Solo vs Bot.</p>
+        <div class="tut-point"><span class="tut-dot" style="background:#0f766e;"></span><span><strong>1. Pelukis Diacak &amp; Gambar Tanpa Batas Waktu:</strong> Setiap sesi dimulai dengan mengacak pelukis pertama. Pelukis bebas menggambar dengan rapi tanpa dikejar waktu, lalu menekan <em>OK, Selesai Gambar!</em>.</span></div>
+        <div class="tut-point"><span class="tut-dot" style="background:#d97706;"></span><span><strong>2. Fase Menebak 10 Detik:</strong> Setelah pelukis menekan OK, hitung mundur <strong>10 detik</strong> dimulai! Semua penebak mengetik jawaban &amp; klik <em>Submit</em> (jawaban dirahasiakan selama 10 detik agar anti-contek).</span></div>
+        <div class="tut-point"><span class="tut-dot" style="background:#2563eb;"></span><span><strong>3. Evaluasi Tercepat &amp; Rekap Target 3&times;:</strong> Setelah 10 detik selesai, sistem membaca seluruh jawaban — penjawab <strong>benar dan paling cepat submit</strong> memenangkan ronde! Permainan berakhir &amp; direkap begitu ada pemain mencapai <strong>3&times; tebak benar</strong>.</span></div>
+      </div>
+      <div class="modal-foot">
+        <label class="optout"><input type="checkbox" id="dontShowGuide" /> Jangan tampilkan otomatis lagi</label>
+        <button type="button" class="btn btn-primary" id="startAfterGuideBtn">Mengerti, Ayo Main!</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Local 2-8 Player Setup Modal -->
+  <div class="modal-backdrop" id="partyModal" role="dialog" aria-modal="true">
+    <div class="modal-panel">
+      <div class="modal-head">
+        <h2>Atur Mode &amp; Pemain (1–8 Orang)</h2>
+        <button type="button" class="icon-btn" id="closePartyBtn">&times;</button>
+      </div>
+      <div class="modal-body">
+        <p>Atur <strong>2–8 Pemain Lokal</strong> langsung di perangkat ini, atau pilih <strong>Solo vs Bot</strong>. Untuk mabar online beda perangkat, gunakan tombol <strong>Mabar</strong> di bar atas.</p>
+        <div class="setup-grid">
+          <div class="field-col">
+            <label for="partyModeSel">Mode Bermain</label>
+            <select id="partyModeSel" class="field-input">
+              <option value="local">Mabar Lokal (2–8 Pemain di 1 Layar)</option>
+              <option value="solo">Solo (Tebak Sketsa Bot)</option>
+            </select>
+          </div>
+          <div class="field-col" id="partyCountWrap">
+            <label for="partyCountSel">Jumlah Pemain</label>
+            <select id="partyCountSel" class="field-input">
+              <option value="2">2 Pemain</option>
+              <option value="3">3 Pemain</option>
+              <option value="4" selected>4 Pemain</option>
+              <option value="5">5 Pemain</option>
+              <option value="6">6 Pemain</option>
+              <option value="7">7 Pemain</option>
+              <option value="8">8 Pemain</option>
+            </select>
+          </div>
+        </div>
+        <div class="setup-grid" id="partyNamesWrap"></div>
+      </div>
+      <div class="modal-foot">
+        <button type="button" class="icon-btn" id="cancelPartyBtn">Batal</button>
+        <button type="button" class="btn btn-primary" id="applyPartyBtn">Terapkan &amp; Mulai</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="../../assets/module-mp.js"></script>
+  <script>
+    (() => {
+      const qs = new URLSearchParams(location.search);
+      if (qs.get('embed') === '1') document.documentElement.classList.add('is-embedded');
+
+      function applyTheme(t) {
+        const theme = t === 'dark' ? 'dark' : 'light';
+        document.documentElement.setAttribute('data-theme', theme);
+        localStorage.setItem('playlab_theme', theme);
+      }
+      applyTheme(qs.get('theme') || localStorage.getItem('playlab_theme') || 'light');
+      window.addEventListener('message', (e) => {
+        if (e.data && e.data.type === 'SET_THEME') applyTheme(e.data.theme);
+      });
+      document.getElementById('themeToggle').addEventListener('click', () => {
+        applyTheme(document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark');
+      });
+
+      const TARGET_WINS = 3; // Minimal 1 pemain mencapai 3x tebakan benar -> Rekap Akumulasi Pemenang!
+      const GUESS_SECONDS = 10; // Waktu menebak 10 detik setelah pelukis menekan OK!
+
+      // =========================================================================
+      // NEUTRAL UNIVERSAL WORD BANK (48 EASY-TO-DRAW EVERYDAY WORDS)
+      // =========================================================================
+      const WORD_BANK = [
+        { word: 'RUMAH', cat: 'Bangunan' },
+        { word: 'MOBIL', cat: 'Kendaraan' },
+        { word: 'SEPEDA', cat: 'Kendaraan' },
+        { word: 'PESAWAT', cat: 'Kendaraan' },
+        { word: 'KAPAL', cat: 'Kendaraan' },
+        { word: 'KERETA', cat: 'Kendaraan' },
+        { word: 'ROKET', cat: 'Antariksa' },
+        { word: 'KUCING', cat: 'Hewan' },
+        { word: 'IKAN', cat: 'Hewan' },
+        { word: 'BURUNG', cat: 'Hewan' },
+        { word: 'GAJAH', cat: 'Hewan' },
+        { word: 'KUPU KUPU', cat: 'Hewan' },
+        { word: 'KELINCI', cat: 'Hewan' },
+        { word: 'PENYU', cat: 'Hewan' },
+        { word: 'POHON', cat: 'Alam' },
+        { word: 'GUNUNG', cat: 'Alam' },
+        { word: 'MATAHARI', cat: 'Alam' },
+        { word: 'PELANGI', cat: 'Alam' },
+        { word: 'BULAN', cat: 'Alam' },
+        { word: 'BUNGA', cat: 'Alam' },
+        { word: 'AWAN', cat: 'Alam' },
+        { word: 'KOPI', cat: 'Makanan & Minuman' },
+        { word: 'PIZZA', cat: 'Makanan & Minuman' },
+        { word: 'ES KRIM', cat: 'Makanan & Minuman' },
+        { word: 'APEL', cat: 'Buah' },
+        { word: 'PISANG', cat: 'Buah' },
+        { word: 'SEMANGKA', cat: 'Buah' },
+        { word: 'KUE', cat: 'Makanan & Minuman' },
+        { word: 'BURGER', cat: 'Makanan & Minuman' },
+        { word: 'GITAR', cat: 'Musik' },
+        { word: 'DRUM', cat: 'Musik' },
+        { word: 'PAYUNG', cat: 'Benda' },
+        { word: 'KACAMATA', cat: 'Benda' },
+        { word: 'JAM TANGAN', cat: 'Benda' },
+        { word: 'KAMERA', cat: 'Benda' },
+        { word: 'BUKU', cat: 'Benda' },
+        { word: 'LAMPU', cat: 'Benda' },
+        { word: 'KURSI', cat: 'Benda' },
+        { word: 'KUNCI', cat: 'Benda' },
+        { word: 'TOPI', cat: 'Benda' },
+        { word: 'SEPATU', cat: 'Benda' },
+        { word: 'BOLA', cat: 'Olahraga' },
+        { word: 'ROBOT', cat: 'Teknologi' },
+        { word: 'LAPTOP', cat: 'Teknologi' },
+        { word: 'TENDA', cat: 'Petualangan' },
+        { word: 'JEMBATAN', cat: 'Bangunan' },
+        { word: 'KASTIL', cat: 'Bangunan' },
+        { word: 'BINTANG', cat: 'Antariksa' }
+      ];
+
+      // =========================================================================
+      // SOLO BOT VECTOR SKETCHES (12 CLEAR OBJECTS)
+      // =========================================================================
+      const BOT_SKETCHES = [
+        {
+          word: 'RUMAH', cat: 'Bangunan',
+          strokes: [
+            { color: '#334155', size: 10, pts: [[0.24,0.82],[0.24,0.46],[0.76,0.46],[0.76,0.82],[0.24,0.82]] },
+            { color: '#e11d48', size: 12, pts: [[0.18,0.46],[0.50,0.18],[0.82,0.46],[0.18,0.46]] },
+            { color: '#92400e', size: 9, pts: [[0.44,0.82],[0.44,0.60],[0.56,0.60],[0.56,0.82]] },
+            { color: '#0ea5e9', size: 8, pts: [[0.30,0.56],[0.38,0.56],[0.38,0.66],[0.30,0.66],[0.30,0.56]] },
+            { color: '#0ea5e9', size: 8, pts: [[0.62,0.56],[0.70,0.56],[0.70,0.66],[0.62,0.66],[0.62,0.56]] }
+          ]
+        },
+        {
+          word: 'MOBIL', cat: 'Kendaraan',
+          strokes: [
+            { color: '#2563eb', size: 11, pts: [[0.16,0.66],[0.18,0.50],[0.32,0.48],[0.42,0.34],[0.66,0.34],[0.74,0.48],[0.84,0.52],[0.84,0.66],[0.16,0.66]] },
+            { color: '#38bdf8', size: 8, pts: [[0.38,0.46],[0.45,0.38],[0.63,0.38],[0.69,0.46],[0.38,0.46]] },
+            { color: '#0f172a', size: 12, pts: [[0.28,0.68],[0.32,0.62],[0.36,0.68],[0.32,0.74],[0.28,0.68]] },
+            { color: '#0f172a', size: 12, pts: [[0.66,0.68],[0.70,0.62],[0.74,0.68],[0.70,0.74],[0.66,0.68]] },
+            { color: '#f59e0b', size: 9, pts: [[0.82,0.56],[0.85,0.56]] }
+          ]
+        },
+        {
+          word: 'SEPEDA', cat: 'Kendaraan',
+          strokes: [
+            { color: '#0f172a', size: 9, pts: [[0.20,0.68],[0.25,0.56],[0.35,0.56],[0.40,0.68],[0.35,0.80],[0.25,0.80],[0.20,0.68]] },
+            { color: '#0f172a', size: 9, pts: [[0.60,0.68],[0.65,0.56],[0.75,0.56],[0.80,0.68],[0.75,0.80],[0.65,0.80],[0.60,0.68]] },
+            { color: '#e11d48', size: 8, pts: [[0.30,0.68],[0.44,0.44],[0.64,0.44],[0.50,0.68],[0.30,0.68]] },
+            { color: '#e11d48', size: 8, pts: [[0.70,0.68],[0.62,0.36],[0.68,0.34]] },
+            { color: '#0f172a', size: 9, pts: [[0.39,0.40],[0.49,0.40]] }
+          ]
+        },
+        {
+          word: 'KUCING', cat: 'Hewan',
+          strokes: [
+            { color: '#334155', size: 10, pts: [[0.34,0.40],[0.36,0.22],[0.46,0.34],[0.54,0.34],[0.64,0.22],[0.66,0.40]] },
+            { color: '#334155', size: 10, pts: [[0.34,0.40],[0.32,0.62],[0.42,0.76],[0.58,0.76],[0.68,0.62],[0.66,0.40]] },
+            { color: '#0f172a', size: 10, pts: [[0.43,0.50],[0.44,0.50]] },
+            { color: '#0f172a', size: 10, pts: [[0.56,0.50],[0.57,0.50]] },
+            { color: '#ec4899', size: 9, pts: [[0.49,0.58],[0.51,0.58]] },
+            { color: '#475569', size: 5, pts: [[0.24,0.56],[0.36,0.58]] },
+            { color: '#475569', size: 5, pts: [[0.24,0.64],[0.36,0.62]] },
+            { color: '#475569', size: 5, pts: [[0.64,0.58],[0.76,0.56]] },
+            { color: '#475569', size: 5, pts: [[0.64,0.62],[0.76,0.64]] }
+          ]
+        },
+        {
+          word: 'KAPAL', cat: 'Kendaraan',
+          strokes: [
+            { color: '#0284c7', size: 8, pts: [[0.10,0.76],[0.24,0.72],[0.38,0.77],[0.54,0.72],[0.70,0.77],[0.88,0.73]] },
+            { color: '#92400e', size: 12, pts: [[0.20,0.60],[0.80,0.60],[0.70,0.74],[0.30,0.74],[0.20,0.60]] },
+            { color: '#78350f', size: 8, pts: [[0.50,0.60],[0.50,0.20]] },
+            { color: '#e11d48', size: 9, pts: [[0.50,0.22],[0.74,0.52],[0.50,0.52]] },
+            { color: '#f59e0b', size: 9, pts: [[0.48,0.26],[0.30,0.52],[0.48,0.52]] }
+          ]
+        },
+        {
+          word: 'KOPI', cat: 'Makanan & Minuman',
+          strokes: [
+            { color: '#334155', size: 10, pts: [[0.28,0.44],[0.64,0.44],[0.60,0.76],[0.32,0.76],[0.28,0.44]] },
+            { color: '#334155', size: 9, pts: [[0.64,0.50],[0.74,0.52],[0.74,0.66],[0.62,0.68]] },
+            { color: '#78350f', size: 12, pts: [[0.33,0.47],[0.59,0.47]] },
+            { color: '#64748b', size: 9, pts: [[0.22,0.80],[0.72,0.80]] },
+            { color: '#94a3b8', size: 6, pts: [[0.40,0.36],[0.37,0.28],[0.42,0.20]] },
+            { color: '#94a3b8', size: 6, pts: [[0.52,0.36],[0.49,0.28],[0.54,0.20]] }
+          ]
+        },
+        {
+          word: 'GUNUNG', cat: 'Alam',
+          strokes: [
+            { color: '#166534', size: 10, pts: [[0.10,0.82],[0.36,0.30],[0.56,0.66],[0.72,0.24],[0.92,0.82]] },
+            { color: '#15803d', size: 8, pts: [[0.08,0.82],[0.92,0.82]] },
+            { color: '#f59e0b', size: 15, pts: [[0.50,0.20],[0.56,0.16],[0.60,0.22],[0.54,0.26],[0.50,0.20]] },
+            { color: '#38bdf8', size: 8, pts: [[0.18,0.24],[0.26,0.20],[0.32,0.24]] }
+          ]
+        },
+        {
+          word: 'PAYUNG', cat: 'Benda',
+          strokes: [
+            { color: '#e11d48', size: 12, pts: [[0.18,0.48],[0.32,0.26],[0.50,0.20],[0.68,0.26],[0.82,0.48]] },
+            { color: '#e11d48', size: 9, pts: [[0.18,0.48],[0.34,0.44],[0.50,0.48],[0.66,0.44],[0.82,0.48]] },
+            { color: '#334155', size: 8, pts: [[0.50,0.16],[0.50,0.78],[0.54,0.84],[0.60,0.82]] }
+          ]
+        },
+        {
+          word: 'IKAN', cat: 'Hewan',
+          strokes: [
+            { color: '#ea580c', size: 11, pts: [[0.22,0.50],[0.42,0.32],[0.66,0.38],[0.76,0.50],[0.66,0.62],[0.42,0.68],[0.22,0.50]] },
+            { color: '#f97316', size: 10, pts: [[0.76,0.50],[0.90,0.34],[0.88,0.66],[0.76,0.50]] },
+            { color: '#0f172a', size: 10, pts: [[0.33,0.46],[0.34,0.46]] },
+            { color: '#0ea5e9', size: 6, pts: [[0.14,0.40],[0.15,0.40]] }
+          ]
+        },
+        {
+          word: 'MATAHARI', cat: 'Alam',
+          strokes: [
+            { color: '#f59e0b', size: 14, pts: [[0.40,0.50],[0.44,0.36],[0.56,0.36],[0.60,0.50],[0.56,0.64],[0.44,0.64],[0.40,0.50]] },
+            { color: '#f97316', size: 9, pts: [[0.50,0.28],[0.50,0.14]] },
+            { color: '#f97316', size: 9, pts: [[0.50,0.72],[0.50,0.86]] },
+            { color: '#f97316', size: 9, pts: [[0.32,0.50],[0.20,0.50]] },
+            { color: '#f97316', size: 9, pts: [[0.68,0.50],[0.80,0.50]] },
+            { color: '#f97316', size: 9, pts: [[0.37,0.34],[0.28,0.24]] },
+            { color: '#f97316', size: 9, pts: [[0.63,0.34],[0.72,0.24]] }
+          ]
+        },
+        {
+          word: 'POHON', cat: 'Alam',
+          strokes: [
+            { color: '#78350f', size: 16, pts: [[0.47,0.84],[0.47,0.50]] },
+            { color: '#78350f', size: 16, pts: [[0.53,0.84],[0.53,0.50]] },
+            { color: '#16a34a', size: 18, pts: [[0.32,0.48],[0.38,0.30],[0.50,0.22],[0.62,0.30],[0.68,0.48],[0.50,0.54],[0.32,0.48]] },
+            { color: '#15803d', size: 14, pts: [[0.40,0.40],[0.50,0.32],[0.60,0.40]] }
+          ]
+        },
+        {
+          word: 'ROKET', cat: 'Antariksa',
+          strokes: [
+            { color: '#334155', size: 10, pts: [[0.42,0.68],[0.42,0.34],[0.50,0.16],[0.58,0.34],[0.58,0.68],[0.42,0.68]] },
+            { color: '#e11d48', size: 9, pts: [[0.42,0.56],[0.32,0.70],[0.42,0.68]] },
+            { color: '#e11d48', size: 9, pts: [[0.58,0.56],[0.68,0.70],[0.58,0.68]] },
+            { color: '#38bdf8', size: 12, pts: [[0.49,0.40],[0.51,0.40]] },
+            { color: '#f59e0b', size: 10, pts: [[0.45,0.72],[0.50,0.86],[0.55,0.72]] }
+          ]
+        }
+      ];
+
+      const AVATAR_COLORS = ['#0f766e','#2563eb','#e11d48','#d97706','#7c3aed','#059669','#ea580c','#db2777'];
+      const PALETTE = ['#0f172a','#475569','#e11d48','#ea580c','#f59e0b','#16a34a','#0f766e','#2563eb','#7c3aed','#78350f','#ffffff'];
+
+      const SDK = window.PlayLabSDK;
+      const canvas = document.getElementById('drawCanvas');
+      const ctx = canvas.getContext('2d');
+
+      const ui = {
+        modeBadge: document.getElementById('modeBadge'),
+        roundBadge: document.getElementById('roundBadge'),
+        drawerInfo: document.getElementById('drawerInfo'),
+        wordClue: document.getElementById('wordClue'),
+        timerFill: document.getElementById('timerFill'),
+        timerText: document.getElementById('timerText'),
+        canvasOverlay: document.getElementById('canvasOverlay'),
+        overlayBox: document.getElementById('overlayBox'),
+        drawToolbar: document.getElementById('drawToolbar'),
+        paletteWrap: document.getElementById('paletteWrap'),
+        eraserBtn: document.getElementById('eraserBtn'),
+        undoBtn: document.getElementById('undoBtn'),
+        clearBtn: document.getElementById('clearBtn'),
+        peekWordBtn: document.getElementById('peekWordBtn'),
+        drawerDoneBar: document.getElementById('drawerDoneBar'),
+        drawerDoneText: document.getElementById('drawerDoneText'),
+        finishDrawBtn: document.getElementById('finishDrawBtn'),
+        localGuesserBar: document.getElementById('localGuesserBar'),
+        guesserChips: document.getElementById('guesserChips'),
+        evalNowBtn: document.getElementById('evalNowBtn'),
+        playersList: document.getElementById('playersList'),
+        playerCountLabel: document.getElementById('playerCountLabel'),
+        categoryHint: document.getElementById('categoryHint'),
+        chatLog: document.getElementById('chatLog'),
+        guessForm: document.getElementById('guessForm'),
+        guessInput: document.getElementById('guessInput'),
+        guessBtn: document.getElementById('guessBtn')
+      };
+
+      const state = {
+        playMode: 'solo', // 'solo' | 'local' | 'online'
+        players: [],      // [{ id, name, wins, score, totalTimeMs, color }]
+        myId: 'p1',
+        round: 0,
+        phase: 'idle',    // 'idle' | 'choosing' | 'drawing' | 'guessing' | 'round_end' | 'match_end'
+        drawerOrder: [],  // Shuffled player indices so 1st drawer is ALWAYS random!
+        drawerPos: -1,
+        drawerIdx: 0,
+        currentWordObj: null,
+        revealedIdx: new Set(),
+        guessStartTs: 0,
+        submissions: [],  // [{ playerId, name, text, elapsedMs, isCorrect }]
+        submittedIds: new Set(),
+        guessTimeLeftMs: GUESS_SECONDS * 1000,
+        timerHandle: null,
+        botHandle: null,
+        strokes: [],
+        activeColor: '#0f172a',
+        brushSize: 9,
+        isEraser: false,
+        isDrawingNow: false,
+        localWordVisible: false,
+        localSelectedGuesserId: null,
+        usedWords: new Set()
+      };
+
+      // =========================================================================
+      // HELPERS
+      // =========================================================================
+      function escapeHtml(s) {
+        return String(s).replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+      }
+
+      function normalizeAnswer(str) {
+        return String(str || '').toUpperCase().replace(/[^A-Z0-9\s]/g, '').replace(/\s+/g, ' ').trim();
+      }
+
+      function levenshtein(a, b) {
+        const m = a.length, n = b.length;
+        const dp = Array.from({ length: m + 1 }, () => new Array(n + 1).fill(0));
+        for (let i = 0; i <= m; i++) dp[i][0] = i;
+        for (let j = 0; j <= n; j++) dp[0][j] = j;
+        for (let i = 1; i <= m; i++) {
+          for (let j = 1; j <= n; j++) {
+            dp[i][j] = a[i-1] === b[j-1]
+              ? dp[i-1][j-1]
+              : 1 + Math.min(dp[i-1][j], dp[i][j-1], dp[i-1][j-1]);
+          }
+        }
+        return dp[m][n];
+      }
+
+      function shuffledIndices(len) {
+        const arr = Array.from({ length: len }, (_, i) => i);
+        for (let i = arr.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [arr[i], arr[j]] = [arr[j], arr[i]];
+        }
+        return arr;
+      }
+
+      function addChat(html, cls = 'normal') {
+        const div = document.createElement('div');
+        div.className = `chat-msg ${cls}`;
+        div.innerHTML = html;
+        ui.chatLog.appendChild(div);
+        ui.chatLog.scrollTop = ui.chatLog.scrollHeight;
+      }
+
+      function pickChoices(n = 3) {
+        let pool = WORD_BANK.filter(w => !state.usedWords.has(w.word));
+        if (pool.length < n) { state.usedWords.clear(); pool = WORD_BANK.slice(); }
+        const out = [];
+        const copy = pool.slice();
+        while (out.length < n && copy.length) {
+          const i = Math.floor(Math.random() * copy.length);
+          out.push(copy.splice(i, 1)[0]);
+        }
+        return out;
+      }
+
+      function getCurrentDrawer() {
+        return state.players[state.drawerIdx] || state.players[0] || null;
+      }
+
+      function isMyDrawingTurn() {
+        if (state.playMode === 'solo') return false;
+        if (state.playMode === 'local') return state.phase === 'drawing';
+        const d = getCurrentDrawer();
+        return state.phase === 'drawing' && d && d.id === state.myId;
+      }
+
+      function getSortedRanking() {
+        return state.players.slice().sort((a, b) =>
+          (b.wins - a.wins) || (b.score - a.score) || ((a.totalTimeMs || 9e9) - (b.totalTimeMs || 9e9))
+        );
+      }
+
+      // =========================================================================
+      // CANVAS ENGINE
+      // =========================================================================
+      function clearCanvasPixels() {
+        ctx.fillStyle = '#fffdf9';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+      }
+
+      function renderStroke(st) {
+        if (!st || !st.pts || !st.pts.length) return;
+        ctx.save();
+        ctx.strokeStyle = st.color;
+        ctx.fillStyle = st.color;
+        ctx.lineWidth = st.size;
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        const W = canvas.width, H = canvas.height;
+        if (st.pts.length === 1) {
+          ctx.beginPath();
+          ctx.arc(st.pts[0][0] * W, st.pts[0][1] * H, st.size / 2, 0, Math.PI * 2);
+          ctx.fill();
+        } else {
+          ctx.beginPath();
+          ctx.moveTo(st.pts[0][0] * W, st.pts[0][1] * H);
+          for (let i = 1; i < st.pts.length; i++) {
+            const p0 = st.pts[i - 1], p1 = st.pts[i];
+            const mx = ((p0[0] + p1[0]) / 2) * W;
+            const my = ((p0[1] + p1[1]) / 2) * H;
+            ctx.quadraticCurveTo(p0[0] * W, p0[1] * H, mx, my);
+          }
+          const last = st.pts[st.pts.length - 1];
+          ctx.lineTo(last[0] * W, last[1] * H);
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+
+      function redrawAllStrokes() {
+        clearCanvasPixels();
+        for (const st of state.strokes) renderStroke(st);
+      }
+
+      function getNormPoint(e) {
+        const rect = canvas.getBoundingClientRect();
+        const cx = e.touches ? e.touches[0].clientX : e.clientX;
+        const cy = e.touches ? e.touches[0].clientY : e.clientY;
+        return [
+          Math.max(0, Math.min(1, (cx - rect.left) / rect.width)),
+          Math.max(0, Math.min(1, (cy - rect.top) / rect.height))
+        ];
+      }
+
+      let currentStroke = null;
+      let batchBuffer = [];
+      let lastSendTs = 0;
+
+      function startDraw(e) {
+        if (!isMyDrawingTurn()) return;
+        e.preventDefault();
+        state.isDrawingNow = true;
+        const pt = getNormPoint(e);
+        const color = state.isEraser ? '#fffdf9' : state.activeColor;
+        const size = state.isEraser ? Math.max(20, state.brushSize * 2) : state.brushSize;
+        currentStroke = { color, size, pts: [pt] };
+        state.strokes.push(currentStroke);
+        renderStroke(currentStroke);
+        batchBuffer = [pt];
+        if (state.playMode === 'online') {
+          SDK.sendAction('STROKE_START', { color, size, pt });
+          lastSendTs = performance.now();
+        }
+      }
+
+      function moveDraw(e) {
+        if (!state.isDrawingNow || !currentStroke) return;
+        e.preventDefault();
+        const pt = getNormPoint(e);
+        const prev = currentStroke.pts[currentStroke.pts.length - 1];
+        if (Math.hypot(pt[0] - prev[0], pt[1] - prev[1]) < 0.004) return;
+        currentStroke.pts.push(pt);
+        renderStroke({ color: currentStroke.color, size: currentStroke.size, pts: [prev, pt] });
+        batchBuffer.push(pt);
+        if (state.playMode === 'online' && performance.now() - lastSendTs > 45) {
+          SDK.sendAction('STROKE_PTS', { pts: batchBuffer });
+          batchBuffer = [];
+          lastSendTs = performance.now();
+        }
+      }
+
+      function endDraw() {
+        if (!state.isDrawingNow) return;
+        state.isDrawingNow = false;
+        if (state.playMode === 'online' && batchBuffer.length) {
+          SDK.sendAction('STROKE_PTS', { pts: batchBuffer });
+          batchBuffer = [];
+        }
+        currentStroke = null;
+      }
+
+      canvas.addEventListener('pointerdown', startDraw);
+      window.addEventListener('pointermove', moveDraw);
+      window.addEventListener('pointerup', endDraw);
+      window.addEventListener('pointercancel', endDraw);
+
+      // Palette & Tools
+      PALETTE.forEach((col, i) => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'swatch' + (i === 0 ? ' active' : '');
+        b.style.background = col;
+        b.title = col;
+        b.addEventListener('click', () => {
+          state.activeColor = col;
+          state.isEraser = false;
+          ui.eraserBtn.classList.remove('active');
+          ui.paletteWrap.querySelectorAll('.swatch').forEach(s => s.classList.toggle('active', s === b));
+        });
+        ui.paletteWrap.appendChild(b);
+      });
+
+      document.querySelectorAll('[data-size]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.brushSize = Number(btn.dataset.size);
+          document.querySelectorAll('[data-size]').forEach(x => x.classList.toggle('active', x === btn));
+        });
+      });
+
+      ui.eraserBtn.addEventListener('click', () => {
+        state.isEraser = !state.isEraser;
+        ui.eraserBtn.classList.toggle('active', state.isEraser);
+      });
+
+      ui.undoBtn.addEventListener('click', () => {
+        if (!isMyDrawingTurn() || !state.strokes.length) return;
+        state.strokes.pop();
+        redrawAllStrokes();
+        if (state.playMode === 'online') SDK.sendAction('CANVAS_UNDO', {});
+      });
+
+      ui.clearBtn.addEventListener('click', () => {
+        if (!isMyDrawingTurn()) return;
+        state.strokes = [];
+        redrawAllStrokes();
+        if (state.playMode === 'online') SDK.sendAction('CANVAS_CLEAR', {});
+      });
+
+      ui.peekWordBtn.addEventListener('click', () => {
+        state.localWordVisible = !state.localWordVisible;
+        ui.peekWordBtn.textContent = state.localWordVisible ? 'Sembunyikan' : 'Tampilkan Kata';
+        renderWordClue();
+      });
+
+      // =========================================================================
+      // UI RENDERERS
+      // =========================================================================
+      function renderPlayers() {
+        const drawer = getCurrentDrawer();
+        const sorted = getSortedRanking();
+        ui.playerCountLabel.textContent = `${state.players.length} Pemain`;
+        ui.playersList.innerHTML = sorted.map((p, idx) => {
+          const isD = state.playMode !== 'solo' && drawer && p.id === drawer.id && state.phase !== 'idle';
+          const initials = p.name.trim().slice(0, 2).toUpperCase();
+          const pips = Array.from({ length: TARGET_WINS }, (_, k) =>
+            `<span class="win-pip ${k < p.wins ? 'filled' : ''}" title="${p.wins}/${TARGET_WINS} tebakan benar"></span>`
+          ).join('');
+          return `
+            <div class="player-row ${isD ? 'drawing' : ''}">
+              <div class="p-left">
+                <span class="p-avatar" style="background:${p.color};">${escapeHtml(initials)}</span>
+                <span class="p-name">${idx + 1}. ${escapeHtml(p.name)}${state.playMode === 'online' && p.id === state.myId ? ' (Anda)' : ''}</span>
+                ${isD ? '<span class="p-tag">Pelukis</span>' : ''}
+              </div>
+              <div class="p-right">
+                <span class="win-pips">${pips}</span>
+                <span class="p-score">${p.wins}/${TARGET_WINS}</span>
+              </div>
+            </div>`;
+        }).join('');
+
+        // Local 1-device guesser selector during 10-second guessing phase
+        if (state.playMode === 'local' && state.phase === 'guessing') {
+          const guessers = state.players.filter(p => !drawer || p.id !== drawer.id);
+          const pending = guessers.filter(g => !state.submittedIds.has(g.id));
+          if (!pending.some(g => g.id === state.localSelectedGuesserId)) {
+            state.localSelectedGuesserId = pending[0] ? pending[0].id : null;
+          }
+          ui.localGuesserBar.classList.add('show');
+          ui.guesserChips.innerHTML = guessers.map(p => {
+            const done = state.submittedIds.has(p.id);
+            const sel = p.id === state.localSelectedGuesserId && !done;
+            return `<button type="button" class="g-chip ${done ? 'submitted' : (sel ? 'selected' : '')}" data-select-guesser="${p.id}">
+              ${done ? '✓ ' : ''}${escapeHtml(p.name)}${done ? ' (Submit)' : ''}
+            </button>`;
+          }).join('');
+        } else {
+          ui.localGuesserBar.classList.remove('show');
+        }
+      }
+
+      function renderWordClue() {
+        if (!state.currentWordObj) {
+          ui.wordClue.textContent = '_ _ _ _ _';
+          ui.wordClue.style.borderColor = '';
+          ui.wordClue.style.color = '';
+          return;
+        }
+        const w = state.currentWordObj.word;
+        const isDrawerScreen =
+          (state.playMode === 'online' && getCurrentDrawer() && getCurrentDrawer().id === state.myId) ||
+          (state.playMode === 'local' && state.phase === 'drawing' && state.localWordVisible);
+        const canSeeFull =
+          state.phase === 'round_end' ||
+          state.phase === 'match_end' ||
+          isDrawerScreen;
+
+        if (canSeeFull) {
+          ui.wordClue.textContent = isDrawerScreen && state.phase === 'drawing' ? `KATA: ${w}` : w;
+          ui.wordClue.style.borderColor = isDrawerScreen && state.phase === 'drawing' ? 'var(--primary)' : '';
+          ui.wordClue.style.color = isDrawerScreen && state.phase === 'drawing' ? 'var(--primary)' : '';
+          if (ui.drawerDoneText) {
+            ui.drawerDoneText.innerHTML = isDrawerScreen && state.phase === 'drawing'
+              ? `Kata yang Anda gambar: <strong>${escapeHtml(w)}</strong> (tanpa batas waktu)`
+              : 'Fase Menggambar (tanpa batas waktu) — sudah selesai menggambar?';
+          }
+          return;
+        }
+        ui.wordClue.style.borderColor = '';
+        ui.wordClue.style.color = '';
+        ui.wordClue.textContent = w.split('').map((ch, i) => ch === ' ' ? '  ' : (state.revealedIdx.has(i) ? ch : '_')).join(' ');
+        if (ui.drawerDoneText) {
+          ui.drawerDoneText.textContent = 'Kata disembunyikan — klik Tampilkan Kata jika lupa, lalu klik OK jika selesai.';
+        }
+      }
+
+      function syncToolbarAccess() {
+        const canDraw = isMyDrawingTurn();
+        ui.drawToolbar.classList.toggle('disabled', !canDraw);
+        canvas.classList.toggle('readonly', !canDraw);
+        ui.peekWordBtn.style.display = (state.playMode === 'local' && state.phase === 'drawing') ? 'inline-flex' : 'none';
+        ui.drawerDoneBar.classList.toggle('show', canDraw && state.playMode !== 'solo');
+
+        const amDrawerOnline = state.playMode === 'online' && getCurrentDrawer() && getCurrentDrawer().id === state.myId;
+        const alreadySubmittedOnline = state.playMode === 'online' && state.submittedIds.has(state.myId);
+        const alreadySubmittedSolo = state.playMode === 'solo' && state.submittedIds.has('p1');
+        const noLocalPending = state.playMode === 'local' && !state.localSelectedGuesserId;
+
+        const canGuess =
+          state.phase === 'guessing' &&
+          !amDrawerOnline &&
+          !alreadySubmittedOnline &&
+          !alreadySubmittedSolo &&
+          !noLocalPending;
+
+        ui.guessInput.disabled = !canGuess;
+        ui.guessBtn.disabled = !canGuess;
+
+        if (state.phase === 'drawing') {
+          ui.guessInput.placeholder = canDraw
+            ? 'Selesaikan gambar lalu klik OK di bawah kanvas...'
+            : 'Pelukis sedang menggambar — tunggu fase tebak 10 detik...';
+        } else if (state.phase === 'guessing') {
+          if (alreadySubmittedOnline || alreadySubmittedSolo) {
+            ui.guessInput.placeholder = 'Jawaban terkirim! Menunggu hasil evaluasi 10 detik...';
+          } else if (amDrawerOnline) {
+            ui.guessInput.placeholder = 'Penebak sedang berlomba menjawab dalam 10 detik...';
+          } else if (state.playMode === 'local') {
+            const sel = state.players.find(p => p.id === state.localSelectedGuesserId);
+            ui.guessInput.placeholder = sel ? `${sel.name} ketik jawaban... lalu Submit` : 'Semua penebak sudah submit!';
+          } else {
+            ui.guessInput.placeholder = 'CEPAT! Ketik jawaban lalu klik Submit (10 dtk)...';
+          }
+        } else {
+          ui.guessInput.placeholder = 'Menunggu ronde aktif...';
+        }
+      }
+
+      function reportScoreToHub(finished = false) {
+        const me = state.players.find(p => p.id === state.myId) || state.players[0];
+        if (!me) return;
+        const best = Number(localStorage.getItem('playlab_tebak_best') || 0);
+        if (me.score > best) localStorage.setItem('playlab_tebak_best', String(me.score));
+        window.parent?.postMessage({ type: 'MODULE_STATS', module: 'tebak-gambar', best: Math.max(best, me.score) }, '*');
+        if (SDK && SDK.isMultiplayer()) {
+          SDK.reportProgress({
+            score: me.score,
+            progress: Math.min(100, Math.round((me.wins / TARGET_WINS) * 100)),
+            detail: `${me.wins}/${TARGET_WINS} Benar`,
+            finished,
+            won: me.wins >= TARGET_WINS
+          });
+        }
+      }
+
+      // =========================================================================
+      // SETUP ROSTER
+      // =========================================================================
+      function setupFromSDK() {
+        stopTimers();
+        state.strokes = [];
+        redrawAllStrokes();
+        state.round = 0;
+        state.phase = 'idle';
+        state.usedWords.clear();
+
+        if (SDK && SDK.mode === 'online' && SDK.players && SDK.players.length >= 1) {
+          state.playMode = 'online';
+          state.myId = SDK.myId || 'p1';
+          state.players = SDK.players.map((p, i) => ({
+            id: p.id, name: p.name, wins: 0, score: 0, totalTimeMs: 0, color: AVATAR_COLORS[i % AVATAR_COLORS.length]
+          }));
+          ui.modeBadge.textContent = `Mabar Online (${state.players.length}P)`;
+        } else if (SDK && SDK.mode === 'local' && SDK.players && SDK.players.length >= 2) {
+          state.playMode = 'local';
+          state.myId = 'p1';
+          state.players = SDK.players.map((p, i) => ({
+            id: p.id, name: p.name, wins: 0, score: 0, totalTimeMs: 0, color: AVATAR_COLORS[i % AVATAR_COLORS.length]
+          }));
+          ui.modeBadge.textContent = `Mabar Lokal (${state.players.length}P)`;
+        } else {
+          state.playMode = 'solo';
+          state.myId = 'p1';
+          state.players = [{ id: 'p1', name: (SDK && SDK.myName) || 'Anda', wins: 0, score: 0, totalTimeMs: 0, color: AVATAR_COLORS[0] }];
+          ui.modeBadge.textContent = 'Solo vs Bot';
+        }
+
+        ui.roundBadge.textContent = `Ronde 1 · Target ${TARGET_WINS}× Benar`;
+        renderPlayers();
+        renderWordClue();
+        syncToolbarAccess();
+        showIdleOverlay();
+      }
+
+      function showIdleOverlay() {
+        ui.canvasOverlay.classList.add('open');
+        if (state.playMode === 'online') {
+          const isHost = SDK.role === 'host';
+          ui.overlayBox.innerHTML = `
+            <h3>Room Online Siap (${state.players.length} Pemain)</h3>
+            <p>${isHost
+              ? 'Pelukis pertama akan dipilih <strong>secara acak</strong>. Penebak tercepat yang submit benar menang ronde. Capai <strong>3&times; tebak benar</strong> untuk mengakhiri sesi &amp; melihat rekap juara!'
+              : 'Menunggu Host memulai sesi. Pelukis pertama akan dipilih secara acak!'}</p>
+            ${isHost ? '<button id="dynStartBtn" class="btn btn-primary" type="button">Acak Pelukis &amp; Mulai</button>' : '<span class="pill-tag">Menunggu Host...</span>'}
+          `;
+          const b = document.getElementById('dynStartBtn');
+          if (b) b.addEventListener('click', startNewMatch);
+        } else if (state.playMode === 'local') {
+          ui.overlayBox.innerHTML = `
+            <h3>Mabar Lokal ${state.players.length} Pemain Siap!</h3>
+            <p>Pelukis pertama akan dipilih <strong>secara acak</strong>. Siapa yang menjawab benar paling cepat menang ronde — capai <strong>3&times; benar</strong> untuk rekap juara!</p>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center;">
+              <button id="dynStartBtn" class="btn btn-primary" type="button">Acak Pelukis &amp; Mulai</button>
+              <button id="dynSetupBtn" class="btn btn-ghost" type="button">Ubah Pemain</button>
+            </div>
+          `;
+          document.getElementById('dynStartBtn').addEventListener('click', startNewMatch);
+          document.getElementById('dynSetupBtn').addEventListener('click', openPartyModal);
+        } else {
+          ui.overlayBox.innerHTML = `
+            <h3>Tebak Gambar — Adu Cepat</h3>
+            <p>Tebak sketsa Bot hingga <strong>3&times; benar</strong> untuk menyelesaikan sesi, atau atur <strong>2–8 Pemain</strong> untuk bermain bersama teman!</p>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center;">
+              <button id="dynStartBtn" class="btn btn-primary" type="button">Mulai Solo vs Bot</button>
+              <button id="dynSetupBtn" class="btn btn-amber" type="button">Main Bareng 2–8 Pemain</button>
+            </div>
+          `;
+          document.getElementById('dynStartBtn').addEventListener('click', startNewMatch);
+          document.getElementById('dynSetupBtn').addEventListener('click', openPartyModal);
+        }
+      }
+
+      // =========================================================================
+      // MATCH & ROUND FLOW (RANDOM 1ST DRAWER + FIRST-TO-SUBMIT WINS + 3 WINS RECAP)
+      // =========================================================================
+      function stopTimers() {
+        if (state.timerHandle) { clearInterval(state.timerHandle); state.timerHandle = null; }
+        if (state.botHandle) { clearTimeout(state.botHandle); state.botHandle = null; }
+      }
+
+      function startNewMatch() {
+        stopTimers();
+        state.players.forEach(p => { p.wins = 0; p.score = 0; p.totalTimeMs = 0; });
+        state.round = 0;
+        state.usedWords.clear();
+        // Randomize full drawer rotation so the first drawer is NEVER always Host / Player 1!
+        state.drawerOrder = shuffledIndices(state.players.length);
+        state.drawerPos = -1;
+        ui.chatLog.innerHTML = '';
+
+        const firstDrawer = state.players[state.drawerOrder[0]];
+        if (state.playMode !== 'solo' && firstDrawer) {
+          addChat(`Undian acak: <strong>${escapeHtml(firstDrawer.name)}</strong> terpilih sebagai Pelukis Pertama!`, 'sys');
+        } else {
+          addChat(`Sesi dimulai! Capai <strong>${TARGET_WINS}&times; tebakan benar</strong> untuk menang.`, 'sys');
+        }
+
+        if (state.playMode === 'online' && SDK.role === 'host') {
+          SDK.sendAction('MATCH_RESET', { drawerOrder: state.drawerOrder });
+        }
+        nextRound();
+      }
+
+      function nextRound() {
+        stopTimers();
+        // Check if anyone already reached TARGET_WINS (3x)
+        if (state.players.some(p => p.wins >= TARGET_WINS)) {
+          finishMatch();
+          return;
+        }
+
+        state.round++;
+        state.drawerPos++;
+        if (state.drawerPos >= state.drawerOrder.length) {
+          // Reshuffle fairly for next cycle, avoiding same drawer twice in a row if >=2 players
+          const prevIdx = state.drawerIdx;
+          state.drawerOrder = shuffledIndices(state.players.length);
+          if (state.players.length >= 2 && state.drawerOrder[0] === prevIdx) {
+            [state.drawerOrder[0], state.drawerOrder[1]] = [state.drawerOrder[1], state.drawerOrder[0]];
+          }
+          state.drawerPos = 0;
+        }
+        state.drawerIdx = state.drawerOrder[state.drawerPos] ?? 0;
+
+        state.strokes = [];
+        state.submissions = [];
+        state.submittedIds.clear();
+        state.revealedIdx.clear();
+        state.localWordVisible = false;
+        ui.peekWordBtn.textContent = 'Intip Kata';
+        redrawAllStrokes();
+
+        ui.roundBadge.textContent = `Ronde ${state.round} · Target ${TARGET_WINS}× Benar`;
+
+        if (state.playMode === 'solo') {
+          startSoloBotRound();
+          return;
+        }
+
+        const drawer = getCurrentDrawer();
+        ui.drawerInfo.textContent = `Pelukis: ${drawer.name}`;
+        renderPlayers();
+
+        const choices = pickChoices(3);
+
+        if (state.playMode === 'local') {
+          state.phase = 'choosing';
+          ui.canvasOverlay.classList.add('open');
+          ui.overlayBox.innerHTML = `
+            <span class="pill-tag warn">Ronde ${state.round} ${state.round === 1 ? '· Hasil Acak' : ''}</span>
+            <h3>Giliran Menggambar: ${escapeHtml(drawer.name)}</h3>
+            <p>Pastikan penebak lain tidak melihat layar! Tekan tombol di bawah untuk menerima kata yang harus digambar.</p>
+            <button id="revealChoicesBtn" class="btn btn-amber" type="button">Lihat 3 Pilihan Kata</button>
+          `;
+          document.getElementById('revealChoicesBtn').addEventListener('click', () => {
+            ui.overlayBox.innerHTML = `
+              <h3>Pilih Kata (${escapeHtml(drawer.name)})</h3>
+              <p>Pilih 1 kata untuk digambar. Pemain lain yang menjawab benar &amp; submit paling duluan akan memenangkan ronde ini!</p>
+              <div class="word-choices">
+                ${choices.map((c, idx) => `<button type="button" class="choice-btn" data-pick="${idx}">${escapeHtml(c.word)}<small>${escapeHtml(c.cat)}</small></button>`).join('')}
+              </div>
+            `;
+            ui.overlayBox.querySelectorAll('[data-pick]').forEach(btn => {
+              btn.addEventListener('click', () => beginDrawingPhase(choices[Number(btn.dataset.pick)]));
+            });
+          });
+          syncToolbarAccess();
+          return;
+        }
+
+        // ONLINE MODE (Host coordinates round start)
+        if (state.playMode === 'online' && SDK.role === 'host') {
+          const payload = { round: state.round, drawerIdx: state.drawerIdx, choices };
+          SDK.sendAction('ROUND_PREP', payload);
+          handleOnlineRoundPrep(payload);
+        }
+      }
+
+      function handleOnlineRoundPrep({ round, drawerIdx, choices }) {
+        stopTimers();
+        state.round = round;
+        state.drawerIdx = drawerIdx;
+        state.strokes = [];
+        state.submissions = [];
+        state.submittedIds.clear();
+        state.revealedIdx.clear();
+        state.phase = 'choosing';
+        redrawAllStrokes();
+
+        const drawer = getCurrentDrawer();
+        ui.roundBadge.textContent = `Ronde ${state.round} · Target ${TARGET_WINS}× Benar`;
+        ui.drawerInfo.textContent = `Pelukis: ${drawer ? drawer.name : '-'}`;
+        renderPlayers();
+        syncToolbarAccess();
+
+        ui.canvasOverlay.classList.add('open');
+        if (drawer && drawer.id === state.myId) {
+          ui.overlayBox.innerHTML = `
+            <span class="pill-tag warn">Ronde ${state.round} ${state.round === 1 ? '· Terpilih Acak!' : ''}</span>
+            <h3>Giliran Anda Menggambar!</h3>
+            <p>Pilih 1 kata di bawah lalu gambar di kanvas agar pemain lain berlomba menebak:</p>
+            <div class="word-choices">
+              ${choices.map((c, idx) => `<button type="button" class="choice-btn" data-pick="${idx}">${escapeHtml(c.word)}<small>${escapeHtml(c.cat)}</small></button>`).join('')}
+            </div>
+          `;
+          ui.overlayBox.querySelectorAll('[data-pick]').forEach(btn => {
+            btn.addEventListener('click', () => {
+              const chosen = choices[Number(btn.dataset.pick)];
+              SDK.sendAction('WORD_CHOSEN', { wordObj: chosen });
+              beginDrawingPhase(chosen);
+            });
+          });
+        } else {
+          ui.overlayBox.innerHTML = `
+            <span class="pill-tag">Ronde ${state.round}</span>
+            <h3>${escapeHtml(drawer ? drawer.name : 'Pelukis')} Sedang Memilih Kata...</h3>
+            <p>Siap-siap di kolom jawaban! Siapa yang menjawab benar &amp; submit paling cepat dialah pemenang ronde ini.</p>
+          `;
+        }
+      }
+
+      // =========================================================================
+      // PHASE 1: DRAWING (UNLIMITED TIME UNTIL DRAWER CLICKS "OK, SELESAI GAMBAR!")
+      // =========================================================================
+      function beginDrawingPhase(wordObj) {
+        stopTimers();
+        state.currentWordObj = wordObj;
+        state.usedWords.add(wordObj.word);
+        state.phase = 'drawing';
+        state.submissions = [];
+        state.submittedIds.clear();
+        state.revealedIdx.clear();
+        // Keep the chosen word clearly visible for the active drawer until they press OK!
+        state.localWordVisible = (state.playMode === 'local');
+        ui.peekWordBtn.textContent = state.localWordVisible ? 'Sembunyikan' : 'Tampilkan Kata';
+
+        ui.canvasOverlay.classList.remove('open');
+        ui.categoryHint.textContent = `Kategori: ${wordObj.cat}`;
+
+        // Unlimited timer display during drawing phase
+        ui.timerFill.className = 'timer-bar-fill unlimited';
+        ui.timerFill.style.width = '100%';
+        ui.timerText.textContent = 'Bebas';
+
+        renderWordClue();
+        renderPlayers();
+        syncToolbarAccess();
+
+        const drawer = getCurrentDrawer();
+        addChat(`Ronde ${state.round}: <strong>${escapeHtml(state.playMode === 'solo' ? 'Bot Pelukis' : drawer.name)}</strong> sedang menggambar (tanpa batas waktu). Tunggu tombol OK untuk fase tebak 10 detik!`, 'sys');
+      }
+
+      // =========================================================================
+      // PHASE 2: 10-SECOND GUESSING COUNTDOWN (AFTER DRAWER CLICKS OK!)
+      // =========================================================================
+      function beginGuessingPhase() {
+        if (state.phase !== 'drawing') return;
+        stopTimers();
+        state.phase = 'guessing';
+        state.submissions = [];
+        state.submittedIds.clear();
+        state.localWordVisible = false;
+        state.guessStartTs = performance.now();
+        state.guessTimeLeftMs = GUESS_SECONDS * 1000;
+
+        renderWordClue();
+        renderPlayers();
+        syncToolbarAccess();
+
+        addChat(`Gambar selesai! <strong>Waktu menebak ${GUESS_SECONDS} detik dimulai!</strong> Ketik jawaban &amp; klik Submit secepatnya!`, 'ok');
+
+        if (!ui.guessInput.disabled) {
+          setTimeout(() => ui.guessInput.focus(), 50);
+        }
+
+        updateGuessTimerUI();
+        state.timerHandle = setInterval(() => {
+          const elapsed = performance.now() - state.guessStartTs;
+          state.guessTimeLeftMs = Math.max(0, GUESS_SECONDS * 1000 - elapsed);
+          updateGuessTimerUI();
+
+          // Reveal 1 helpful letter halfway at 5.0s
+          if (state.guessTimeLeftMs <= 5000 && state.revealedIdx.size === 0) {
+            revealOneLetterHint();
+          }
+
+          if (state.guessTimeLeftMs <= 0) {
+            stopTimers();
+            if (state.playMode === 'online') {
+              if (SDK.role === 'host') hostFinalizeGuessingRound();
+            } else {
+              finalizeAndEvaluateRound(state.submissions);
+            }
+          }
+        }, 100);
+      }
+
+      ui.finishDrawBtn.addEventListener('click', () => {
+        if (state.phase !== 'drawing' || !isMyDrawingTurn()) return;
+        if (state.playMode === 'online') {
+          SDK.sendAction('DRAW_DONE', {});
+        }
+        beginGuessingPhase();
+      });
+
+      function revealOneLetterHint() {
+        if (!state.currentWordObj) return;
+        const w = state.currentWordObj.word;
+        const candidates = [];
+        for (let i = 0; i < w.length; i++) {
+          if (w[i] !== ' ' && !state.revealedIdx.has(i)) candidates.push(i);
+        }
+        if (candidates.length > 1) {
+          const pick = candidates[Math.floor(Math.random() * candidates.length)];
+          state.revealedIdx.add(pick);
+          renderWordClue();
+        }
+      }
+
+      function updateGuessTimerUI() {
+        const pct = Math.max(0, (state.guessTimeLeftMs / (GUESS_SECONDS * 1000)) * 100);
+        ui.timerFill.style.width = `${pct}%`;
+        ui.timerFill.className = 'timer-bar-fill' + (state.guessTimeLeftMs <= 3500 ? ' urgent' : '');
+        ui.timerText.textContent = `${(state.guessTimeLeftMs / 1000).toFixed(1)}s`;
+      }
+
+      // =========================================================================
+      // SOLO BOT SKETCHER (DRAWS FIRST -> THEN AUTO-STARTS 10s GUESSING!)
+      // =========================================================================
+      function startSoloBotRound() {
+        let pool = BOT_SKETCHES.filter(s => !state.usedWords.has(s.word));
+        if (!pool.length) { state.usedWords.clear(); pool = BOT_SKETCHES.slice(); }
+        const sketch = pool[Math.floor(Math.random() * pool.length)];
+        ui.drawerInfo.textContent = 'Pelukis: Bot Pelukis';
+        beginDrawingPhase({ word: sketch.word, cat: sketch.cat });
+
+        let sIdx = 0;
+        let pIdx = 1;
+        function stepBot() {
+          if (state.phase !== 'drawing') return;
+          if (sIdx >= sketch.strokes.length) {
+            state.botHandle = setTimeout(() => beginGuessingPhase(), 320);
+            return;
+          }
+          const st = sketch.strokes[sIdx];
+          renderStroke({ color: st.color, size: st.size, pts: [st.pts[pIdx - 1], st.pts[pIdx]] });
+          pIdx++;
+          if (pIdx >= st.pts.length) {
+            sIdx++;
+            pIdx = 1;
+            state.botHandle = setTimeout(stepBot, 260);
+          } else {
+            state.botHandle = setTimeout(stepBot, 130);
+          }
+        }
+        state.botHandle = setTimeout(stepBot, 300);
+      }
+
+      // =========================================================================
+      // 10-SECOND COLLECTION & EVALUATION (FASTEST CORRECT SUBMIT WINS!)
+      // =========================================================================
+      function getExpectedGuesserCount() {
+        if (state.playMode === 'solo') return 1;
+        return Math.max(1, state.players.length - 1);
+      }
+
+      function recordSubmission(playerId, name, text, elapsedMs) {
+        if (state.phase !== 'guessing' || state.submittedIds.has(playerId)) return;
+        const safeMs = Math.max(100, Math.min(GUESS_SECONDS * 1000, Math.round(elapsedMs)));
+        state.submittedIds.add(playerId);
+        state.submissions.push({ playerId, name, text, elapsedMs: safeMs });
+
+        // Hide actual answer text while 10s timer is still running so nobody copies!
+        addChat(`✓ <strong>${escapeHtml(name)}</strong> telah submit jawaban (${(safeMs / 1000).toFixed(2)} dtk).`, 'normal');
+        renderPlayers();
+        syncToolbarAccess();
+
+        // If ALL guessers have submitted before 10s ends, evaluate immediately!
+        if (state.submittedIds.size >= getExpectedGuesserCount()) {
+          stopTimers();
+          if (state.playMode === 'online') {
+            if (SDK.role === 'host') setTimeout(hostFinalizeGuessingRound, 250);
+          } else {
+            setTimeout(() => finalizeAndEvaluateRound(state.submissions), 250);
+          }
+        }
+      }
+
+      function hostFinalizeGuessingRound() {
+        if (state.phase !== 'guessing') return;
+        stopTimers();
+        const subsCopy = state.submissions.map(s => ({ ...s }));
+        SDK.sendAction('ROUND_EVAL', { submissions: subsCopy });
+        finalizeAndEvaluateRound(subsCopy);
+      }
+
+      function finalizeAndEvaluateRound(rawSubmissions) {
+        if (state.phase !== 'guessing') return;
+        stopTimers();
+        state.phase = 'round_end';
+
+        const targetWord = state.currentWordObj ? state.currentWordObj.word : '';
+        const normTarget = normalizeAnswer(targetWord);
+
+        // Evaluate every submission & sort by fastest elapsedMs
+        const evaluated = (rawSubmissions || [])
+          .map(s => ({
+            ...s,
+            isCorrect: normalizeAnswer(s.text) === normTarget
+          }))
+          .sort((a, b) => a.elapsedMs - b.elapsedMs);
+
+        const fastestCorrect = evaluated.find(s => s.isCorrect) || null;
+        let winnerPlayer = null;
+        let speedPts = 0;
+
+        if (fastestCorrect) {
+          winnerPlayer = state.players.find(x => x.id === fastestCorrect.playerId) || null;
+          speedPts = Math.max(100, Math.round(250 - (fastestCorrect.elapsedMs / 1000) * 12));
+          if (winnerPlayer) {
+            winnerPlayer.wins += 1;
+            winnerPlayer.score += speedPts;
+            winnerPlayer.totalTimeMs += fastestCorrect.elapsedMs;
+          }
+          const drawer = getCurrentDrawer();
+          if (state.playMode !== 'solo' && drawer && drawer.id !== fastestCorrect.playerId) {
+            drawer.score += 40;
+          }
+          addChat(`Hasil 10 dtk: <strong>${escapeHtml(fastestCorrect.name)}</strong> tercepat &amp; benar (${(fastestCorrect.elapsedMs / 1000).toFixed(2)} dtk)! [${winnerPlayer ? winnerPlayer.wins : 1}/${TARGET_WINS}]`, 'ok');
+        } else {
+          addChat(`Hasil 10 dtk: Belum ada jawaban benar. Kata rahasia: <strong>${escapeHtml(targetWord)}</strong>`, 'sys');
+        }
+
+        renderWordClue();
+        renderPlayers();
+        syncToolbarAccess();
+
+        const reachedTarget = Boolean(winnerPlayer && winnerPlayer.wins >= TARGET_WINS);
+        reportScoreToHub(reachedTarget);
+
+        // Build transparent round evaluation table showing everyone's answer & exact submit time
+        const evalRows = evaluated.length
+          ? evaluated.map(s => {
+              const isWin = fastestCorrect && s.playerId === fastestCorrect.playerId;
+              const statusTxt = isWin
+                ? '★ Pemenang Tercepat'
+                : (s.isCorrect ? 'Benar (Kalah Cepat)' : 'Belum Tepat');
+              return `
+                <tr class="${isWin ? 'champ-row' : ''}">
+                  <td>${escapeHtml(s.name)}</td>
+                  <td>${escapeHtml(s.text)}</td>
+                  <td>${(s.elapsedMs / 1000).toFixed(2)} dtk</td>
+                  <td>${statusTxt}</td>
+                </tr>`;
+            }).join('')
+          : '<tr><td colspan="4" style="text-align:center;color:#94a3b8;">Tidak ada pemain yang submit dalam 10 detik.</td></tr>';
+
+        ui.canvasOverlay.classList.add('open');
+        const canAdvance = state.playMode !== 'online' || SDK.role === 'host';
+        ui.overlayBox.innerHTML = `
+          <span class="pill-tag ${fastestCorrect ? '' : 'warn'}">Hasil Evaluasi Ronde ${state.round}</span>
+          <h3>${fastestCorrect
+            ? `${escapeHtml(fastestCorrect.name)} Menang Paling Cepat (${(fastestCorrect.elapsedMs / 1000).toFixed(2)} dtk)!`
+            : 'Belum Ada Pemenang Ronde Ini'}</h3>
+          <div class="secret-word-pill">${escapeHtml(targetWord)}</div>
+          <table class="recap-table">
+            <thead><tr><th>Pemain</th><th>Jawaban</th><th>Waktu</th><th>Status</th></tr></thead>
+            <tbody>${evalRows}</tbody>
+          </table>
+          ${reachedTarget
+            ? (canAdvance
+                ? '<button id="showFinalRecapBtn" class="btn btn-amber" type="button">Lihat Rekap Akumulasi Juara (3&times; Tercapai!)</button>'
+                : '<span class="pill-tag warn">Target 3&times; tercapai! Menunggu Host membuka Rekap...</span>')
+            : (canAdvance
+                ? '<button id="nextRoundBtn" class="btn btn-primary" type="button">Lanjut Ronde Berikutnya</button>'
+                : '<span class="pill-tag">Menunggu Host memulai ronde berikutnya...</span>')}
+        `;
+
+        const finalBtn = document.getElementById('showFinalRecapBtn');
+        if (finalBtn) {
+          finalBtn.addEventListener('click', () => {
+            if (state.playMode === 'online') SDK.sendAction('SHOW_FINAL_RECAP', {});
+            finishMatch();
+          });
+        }
+        const nextBtn = document.getElementById('nextRoundBtn');
+        if (nextBtn) nextBtn.addEventListener('click', nextRound);
+      }
+
+      ui.guessForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        if (state.phase !== 'guessing' || !state.currentWordObj) return;
+        const raw = ui.guessInput.value.trim();
+        if (!raw) return;
+        ui.guessInput.value = '';
+
+        const elapsedMs = Math.max(100, Math.round(performance.now() - state.guessStartTs));
+
+        if (state.playMode === 'solo') {
+          recordSubmission('p1', state.players[0].name, raw, elapsedMs);
+          return;
+        }
+
+        if (state.playMode === 'local') {
+          const g = state.players.find(p => p.id === state.localSelectedGuesserId);
+          if (!g) return;
+          recordSubmission(g.id, g.name, raw, elapsedMs);
+          return;
+        }
+
+        // ONLINE MODE
+        const drawer = getCurrentDrawer();
+        if ((drawer && drawer.id === state.myId) || state.submittedIds.has(state.myId)) return;
+        const me = state.players.find(p => p.id === state.myId);
+        const myName = me ? me.name : 'Pemain';
+
+        if (SDK.role === 'host') {
+          SDK.sendAction('SUBMISSION_ACK', { playerId: state.myId, name: myName, elapsedMs });
+          recordSubmission(state.myId, myName, raw, elapsedMs);
+        } else {
+          state.submittedIds.add(state.myId);
+          addChat(`✓ Anda telah submit jawaban (${(elapsedMs / 1000).toFixed(2)} dtk). Menunggu evaluasi 10 detik...`, 'sys');
+          renderPlayers();
+          syncToolbarAccess();
+          SDK.sendAction('SUBMIT_ANSWER', { playerId: state.myId, name: myName, text: raw, elapsedMs });
+        }
+      });
+
+      // Local 1-Device guesser selector & manual evaluate button
+      ui.guesserChips.addEventListener('click', (e) => {
+        const selBtn = e.target.closest('[data-select-guesser]');
+        if (selBtn && !state.submittedIds.has(selBtn.dataset.selectGuesser)) {
+          state.localSelectedGuesserId = selBtn.dataset.selectGuesser;
+          renderPlayers();
+          syncToolbarAccess();
+          ui.guessInput.focus();
+        }
+      });
+
+      ui.evalNowBtn.addEventListener('click', () => {
+        if (state.phase === 'guessing') finalizeAndEvaluateRound(state.submissions);
+      });
+
+      // =========================================================================
+      // FINAL ACCUMULATION RECAP (AFTER SOMEONE REACHES 3x CORRECT GUESSES)
+      // =========================================================================
+      function finishMatch() {
+        stopTimers();
+        state.phase = 'match_end';
+        renderWordClue();
+        renderPlayers();
+        syncToolbarAccess();
+        reportScoreToHub(true);
+
+        const ranked = getSortedRanking();
+        const champ = ranked[0];
+        const canRestart = state.playMode !== 'online' || SDK.role === 'host';
+
+        const rowsHtml = ranked.map((p, i) => {
+          const avgSec = p.wins > 0 ? `${(p.totalTimeMs / p.wins / 1000).toFixed(1)} dtk` : '-';
+          return `
+            <tr class="${i === 0 ? 'champ-row' : ''}">
+              <td>#${i + 1}</td>
+              <td>${escapeHtml(p.name)}</td>
+              <td><strong>${p.wins} / ${TARGET_WINS}</strong></td>
+              <td>${avgSec}</td>
+              <td><strong>${p.score}</strong></td>
+            </tr>`;
+        }).join('');
+
+        ui.canvasOverlay.classList.add('open');
+        ui.overlayBox.innerHTML = `
+          <span class="pill-tag warn">Rekap Akumulasi Sesi (${state.round} Ronde)</span>
+          <h3>Juara: ${escapeHtml(champ ? champ.name : '-')} (${champ ? champ.wins : 0}&times; Tebak Benar!)</h3>
+          <p>Target minimal ${TARGET_WINS}&times; tebakan benar telah tercapai. Berikut rekap akumulasi seluruh pemain:</p>
+          <table class="recap-table">
+            <thead><tr><th>Rank</th><th>Pemain</th><th>Tebak Benar</th><th>Rata² Cepat</th><th>Skor</th></tr></thead>
+            <tbody>${rowsHtml}</tbody>
+          </table>
+          ${canRestart
+            ? '<button id="playAgainBtn" class="btn btn-primary" type="button">Main Lagi (Acak Pelukis Baru)</button>'
+            : '<span class="pill-tag">Menunggu Host menekan Main Lagi...</span>'}
+        `;
+        const btn = document.getElementById('playAgainBtn');
+        if (btn) btn.addEventListener('click', startNewMatch);
+      }
+
+      // =========================================================================
+      // ONLINE MULTIPLAYER REAL-TIME SYNC
+      // =========================================================================
+      let remoteStroke = null;
+      if (SDK) {
+        SDK.on('config', () => {
+          if (state.phase === 'idle') setupFromSDK();
+          else if (SDK.mode === 'online' && Array.isArray(SDK.players)) {
+            SDK.players.forEach((rp, idx) => {
+              if (!state.players.find(x => x.id === rp.id)) {
+                state.players.push({
+                  id: rp.id, name: rp.name, wins: 0, score: 0, totalTimeMs: 0,
+                  color: AVATAR_COLORS[idx % AVATAR_COLORS.length]
+                });
+              }
+            });
+            renderPlayers();
+          }
+        });
+
+        SDK.on('rematch', () => startNewMatch());
+
+        SDK.on('action', ({ action, data }) => {
+          if (action === 'MATCH_RESET') {
+            stopTimers();
+            state.players.forEach(p => { p.wins = 0; p.score = 0; p.totalTimeMs = 0; });
+            state.round = 0;
+            state.drawerOrder = data.drawerOrder || [];
+            ui.chatLog.innerHTML = '';
+            const first = state.players[state.drawerOrder[0]];
+            if (first) addChat(`Undian acak: <strong>${escapeHtml(first.name)}</strong> terpilih sebagai Pelukis Pertama!`, 'sys');
+            renderPlayers();
+          } else if (action === 'ROUND_PREP') {
+            handleOnlineRoundPrep(data);
+          } else if (action === 'WORD_CHOSEN') {
+            beginDrawingPhase(data.wordObj);
+          } else if (action === 'DRAW_DONE') {
+            beginGuessingPhase();
+          } else if (action === 'STROKE_START') {
+            remoteStroke = { color: data.color, size: data.size, pts: [data.pt] };
+            state.strokes.push(remoteStroke);
+            renderStroke(remoteStroke);
+          } else if (action === 'STROKE_PTS' && remoteStroke && Array.isArray(data.pts)) {
+            data.pts.forEach(pt => {
+              const prev = remoteStroke.pts[remoteStroke.pts.length - 1];
+              remoteStroke.pts.push(pt);
+              renderStroke({ color: remoteStroke.color, size: remoteStroke.size, pts: [prev, pt] });
+            });
+          } else if (action === 'CANVAS_UNDO') {
+            state.strokes.pop();
+            redrawAllStrokes();
+          } else if (action === 'CANVAS_CLEAR') {
+            state.strokes = [];
+            redrawAllStrokes();
+          } else if (action === 'SUBMIT_ANSWER') {
+            if (SDK.role === 'host') {
+              const safeMs = Math.max(100, Math.min(GUESS_SECONDS * 1000, Math.round(data.elapsedMs || (performance.now() - state.guessStartTs))));
+              SDK.sendAction('SUBMISSION_ACK', { playerId: data.playerId, name: data.name, elapsedMs: safeMs });
+              recordSubmission(data.playerId, data.name, data.text, safeMs);
+            }
+          } else if (action === 'SUBMISSION_ACK') {
+            if (data.playerId !== state.myId && !state.submittedIds.has(data.playerId)) {
+              state.submittedIds.add(data.playerId);
+              addChat(`✓ <strong>${escapeHtml(data.name)}</strong> telah submit jawaban (${(data.elapsedMs / 1000).toFixed(2)} dtk).`, 'normal');
+              renderPlayers();
+            }
+          } else if (action === 'ROUND_EVAL') {
+            finalizeAndEvaluateRound(data.submissions || []);
+          } else if (action === 'SHOW_FINAL_RECAP') {
+            finishMatch();
+          }
+        });
+      }
+
+      // =========================================================================
+      // IN-MODULE LOCAL 2-8 PLAYER SETUP MODAL
+      // =========================================================================
+      const partyModal = document.getElementById('partyModal');
+      const partyModeSel = document.getElementById('partyModeSel');
+      const partyCountSel = document.getElementById('partyCountSel');
+      const partyCountWrap = document.getElementById('partyCountWrap');
+      const partyNamesWrap = document.getElementById('partyNamesWrap');
+
+      function renderPartyInputs() {
+        const isLocal = partyModeSel.value === 'local';
+        partyCountWrap.style.display = isLocal ? 'flex' : 'none';
+        partyNamesWrap.style.display = isLocal ? 'grid' : 'none';
+        if (!isLocal) return;
+        const n = Number(partyCountSel.value);
+        partyNamesWrap.innerHTML = '';
+        for (let i = 0; i < n; i++) {
+          const cur = (state.players[i] && state.players[i].name) || `Pemain ${i + 1}`;
+          const d = document.createElement('div');
+          d.className = 'field-col';
+          d.innerHTML = `<label>Pemain ${i + 1}</label><input type="text" class="field-input" value="${escapeHtml(cur)}" maxlength="16" />`;
+          partyNamesWrap.appendChild(d);
+        }
+      }
+
+      function openPartyModal() {
+        if (state.playMode === 'online') {
+          addChat('Anda sedang di Room Online. Kelola pemain melalui tombol Mabar di bar atas.', 'sys');
+          return;
+        }
+        partyModeSel.value = 'local';
+        if (state.players.length >= 2) partyCountSel.value = String(Math.min(8, state.players.length));
+        renderPartyInputs();
+        partyModal.classList.add('open');
+      }
+
+      partyModeSel.addEventListener('change', renderPartyInputs);
+      partyCountSel.addEventListener('change', renderPartyInputs);
+      document.getElementById('partySetupBtn').addEventListener('click', openPartyModal);
+      document.getElementById('closePartyBtn').addEventListener('click', () => partyModal.classList.remove('open'));
+      document.getElementById('cancelPartyBtn').addEventListener('click', () => partyModal.classList.remove('open'));
+
+      document.getElementById('applyPartyBtn').addEventListener('click', () => {
+        stopTimers();
+        if (partyModeSel.value === 'solo') {
+          state.playMode = 'solo';
+          state.players = [{ id: 'p1', name: 'Anda', wins: 0, score: 0, totalTimeMs: 0, color: AVATAR_COLORS[0] }];
+          ui.modeBadge.textContent = 'Solo vs Bot';
+        } else {
+          const inputs = [...partyNamesWrap.querySelectorAll('input')];
+          state.playMode = 'local';
+          state.players = inputs.map((inp, i) => ({
+            id: `p${i + 1}`,
+            name: inp.value.trim() || `Pemain ${i + 1}`,
+            wins: 0,
+            score: 0,
+            totalTimeMs: 0,
+            color: AVATAR_COLORS[i % AVATAR_COLORS.length]
+          }));
+          ui.modeBadge.textContent = `Mabar Lokal (${state.players.length}P)`;
+        }
+        partyModal.classList.remove('open');
+        renderPlayers();
+        startNewMatch();
+      });
+
+      // =========================================================================
+      // TUTORIAL MODAL
+      // =========================================================================
+      const guideModal = document.getElementById('guideModal');
+      const dontShowGuide = document.getElementById('dontShowGuide');
+      const GUIDE_KEY = 'ulinkeun_guide_tebak_gambar_v2';
+
+      function openGuide() {
+        dontShowGuide.checked = localStorage.getItem(GUIDE_KEY) === '1';
+        guideModal.classList.add('open');
+      }
+      function closeGuide() {
+        localStorage.setItem(GUIDE_KEY, dontShowGuide.checked ? '1' : '0');
+        guideModal.classList.remove('open');
+      }
+      document.getElementById('guideBtn').addEventListener('click', openGuide);
+      document.getElementById('closeGuideBtn').addEventListener('click', closeGuide);
+      document.getElementById('startAfterGuideBtn').addEventListener('click', closeGuide);
+      guideModal.addEventListener('click', (e) => { if (e.target === guideModal) closeGuide(); });
+
+      // Boot
+      clearCanvasPixels();
+      setupFromSDK();
+      if (localStorage.getItem(GUIDE_KEY) !== '1') openGuide();
+    })();
+  </script>
+</body>
+</html>

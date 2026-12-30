@@ -1,0 +1,3051 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Reversi AI Lab — Mesin Penalaran Alpha-Beta &amp; Zobrist</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --font-sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      --font-mono: "JetBrains Mono", "SFMono-Regular", Consolas, Menlo, monospace;
+
+      --bg: #f2f4f7;
+      --surface: #ffffff;
+      --surface-soft: #f8fafc;
+      --surface-muted: #f1f5f9;
+      --border: #e2e8f0;
+      --border-strong: #cbd5e1;
+
+      --text: #0f172a;
+      --text-secondary: #475569;
+      --text-muted: #64748b;
+
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --primary-soft: #eff6ff;
+      --primary-border: #bfdbfe;
+
+      --emerald: #059669;
+      --emerald-soft: #ecfdf5;
+      --emerald-border: #a7f3d0;
+
+      --amber: #d97706;
+      --amber-soft: #fffbeb;
+      --amber-border: #fde68a;
+
+      --rose: #e11d48;
+      --rose-soft: #fff1f2;
+      --rose-border: #fecdd3;
+
+      --board-frame: #164e36;
+      --board-bg: #1e6b4a;
+      --board-cell: #227853;
+      --board-cell-hover: #28895f;
+      --board-grid: rgba(15, 23, 42, 0.28);
+
+      --shadow-xs: 0 1px 2px rgba(15, 23, 42, 0.05);
+      --shadow-sm: 0 3px 10px rgba(15, 23, 42, 0.05);
+      --shadow-md: 0 12px 28px rgba(15, 23, 42, 0.09);
+
+      --radius-lg: 16px;
+      --radius-md: 12px;
+      --radius-sm: 8px;
+    }
+
+    [data-theme="dark"] {
+      --bg: #0f1218;
+      --surface: #161b24;
+      --surface-soft: #1c222e;
+      --surface-muted: #222938;
+      --border: #273041;
+      --border-strong: #374359;
+
+      --text: #f1f5f9;
+      --text-secondary: #cbd5e1;
+      --text-muted: #94a3b8;
+
+      --primary: #3b82f6;
+      --primary-hover: #2563eb;
+      --primary-soft: rgba(59, 130, 246, 0.16);
+      --primary-border: rgba(59, 130, 246, 0.36);
+
+      --emerald: #34d399;
+      --emerald-soft: rgba(16, 185, 129, 0.14);
+      --emerald-border: rgba(16, 185, 129, 0.35);
+
+      --amber: #fbbf24;
+      --amber-soft: rgba(245, 158, 11, 0.14);
+      --amber-border: rgba(245, 158, 11, 0.32);
+
+      --rose: #fb7185;
+      --rose-soft: rgba(244, 63, 94, 0.15);
+      --rose-border: rgba(244, 63, 94, 0.38);
+
+      --board-frame: #0e3826;
+      --board-bg: #154e36;
+      --board-cell: #185c3f;
+      --board-cell-hover: #1e6f4c;
+      --board-grid: rgba(0, 0, 0, 0.36);
+
+      --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.3);
+      --shadow-sm: 0 4px 12px rgba(0, 0, 0, 0.34);
+      --shadow-md: 0 14px 32px rgba(0, 0, 0, 0.45);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: var(--font-sans);
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+      transition: background-color 0.2s ease, color 0.2s ease;
+    }
+
+    .top-trim {
+      height: 4px;
+      width: 100%;
+      background: linear-gradient(90deg, #059669 0%, #2563eb 50%, #7c3aed 100%);
+    }
+
+    html.is-embedded .top-trim,
+    html.is-embedded #themeToggle {
+      display: none !important;
+    }
+
+    .app {
+      width: 100%;
+      max-width: 1140px;
+      margin: 0 auto;
+      padding: clamp(14px, 2.5vw, 26px) clamp(12px, 3vw, 24px) clamp(28px, 5vw, 52px);
+      display: flex;
+      flex-direction: column;
+      gap: clamp(12px, 2vw, 18px);
+    }
+
+    /* ==============================
+       HEADER
+       ============================== */
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .brand-logo {
+      width: 40px;
+      height: 40px;
+      border-radius: 11px;
+      background: linear-gradient(135deg, #059669, #2563eb);
+      color: #ffffff;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+      box-shadow: 0 4px 14px rgba(5, 150, 105, 0.28);
+    }
+
+    .brand-title {
+      font-size: clamp(1.05rem, 2.2vw, 1.28rem);
+      font-weight: 800;
+      letter-spacing: -0.025em;
+      line-height: 1.2;
+    }
+
+    .brand-sub {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+    }
+
+    .topbar-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .algo-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      height: 36px;
+      padding: 0 11px;
+      border-radius: var(--radius-sm);
+      background: var(--emerald-soft);
+      border: 1px solid var(--emerald-border);
+      color: var(--emerald);
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      font-weight: 700;
+    }
+
+    .icon-btn {
+      height: 36px;
+      min-width: 36px;
+      padding: 0 11px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text-secondary);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      font-family: var(--font-sans);
+      font-size: 0.8125rem;
+      font-weight: 600;
+      cursor: pointer;
+      box-shadow: var(--shadow-xs);
+      transition: border-color 0.15s, color 0.15s, background-color 0.15s;
+    }
+
+    .icon-btn:hover {
+      border-color: var(--border-strong);
+      color: var(--text);
+      background: var(--surface-soft);
+    }
+
+    .icon-btn.active {
+      background: var(--primary-soft);
+      color: var(--primary);
+      border-color: var(--primary-border);
+    }
+
+    /* ==============================
+       CONTROLS TOOLBAR
+       ============================== */
+    .toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+      padding: 11px 14px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      box-shadow: var(--shadow-xs);
+    }
+
+    .toolbar-group {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .field-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .field-label {
+      font-size: 0.74rem;
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+
+    .select-input {
+      appearance: none;
+      height: 36px;
+      background: var(--surface-soft) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%2364748b' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E") no-repeat right 10px center;
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 0 28px 0 11px;
+      border-radius: var(--radius-sm);
+      font-family: var(--font-sans);
+      font-size: 0.8125rem;
+      font-weight: 600;
+      cursor: pointer;
+      outline: none;
+    }
+
+    .select-input:focus {
+      border-color: var(--primary);
+    }
+
+    .btn {
+      height: 36px;
+      padding: 0 14px;
+      border-radius: var(--radius-sm);
+      font-family: var(--font-sans);
+      font-size: 0.8125rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      white-space: nowrap;
+      transition: background-color 0.15s, border-color 0.15s, transform 0.08s;
+    }
+
+    .btn:active { transform: translateY(1px); }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    .btn-primary {
+      background: var(--primary);
+      color: #ffffff;
+      border: 1px solid transparent;
+    }
+    .btn-primary:hover:not(:disabled) { background: var(--primary-hover); }
+
+    .btn-ghost {
+      background: var(--surface);
+      color: var(--text-secondary);
+      border: 1px solid var(--border);
+    }
+    .btn-ghost:hover:not(:disabled) {
+      background: var(--surface-soft);
+      color: var(--text);
+      border-color: var(--border-strong);
+    }
+
+    /* ==============================
+       MAIN WORKSPACE GRID
+       ============================== */
+    .main-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.08fr) minmax(300px, 0.92fr);
+      gap: 18px;
+      align-items: start;
+    }
+
+    /* Left Column: Board Card */
+    .board-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-sm);
+      padding: clamp(12px, 2vw, 18px);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    /* Scoreboard strip above board */
+    .score-strip {
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .player-card {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 9px 12px;
+      border-radius: var(--radius-md);
+      background: var(--surface-soft);
+      border: 1.5px solid var(--border);
+      transition: border-color 0.2s, box-shadow 0.2s, background-color 0.2s;
+    }
+
+    .player-card.active-turn {
+      border-color: var(--primary);
+      background: var(--primary-soft);
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+    }
+
+    .player-card.right {
+      flex-direction: row-reverse;
+      text-align: right;
+    }
+
+    .mini-disc {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      flex-shrink: 0;
+      box-shadow: 0 2px 5px rgba(0, 0, 0, 0.28);
+    }
+
+    .mini-disc.black {
+      background: radial-gradient(circle at 32% 30%, #475569, #0f172a 70%);
+      border: 1px solid #334155;
+    }
+
+    .mini-disc.white {
+      background: radial-gradient(circle at 32% 30%, #ffffff, #cbd5e1 85%);
+      border: 1px solid #94a3b8;
+    }
+
+    .player-meta {
+      min-width: 0;
+      flex: 1;
+    }
+
+    .player-name {
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--text);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .player-role {
+      font-size: 0.68rem;
+      color: var(--text-muted);
+    }
+
+    .player-score {
+      font-family: var(--font-mono);
+      font-size: 1.3rem;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      color: var(--text);
+    }
+
+    .turn-badge {
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      color: var(--text-secondary);
+      text-align: center;
+      white-space: nowrap;
+    }
+
+    .turn-badge.thinking {
+      background: var(--amber-soft);
+      border-color: var(--amber-border);
+      color: var(--amber);
+    }
+
+    .turn-badge.finished {
+      background: var(--emerald-soft);
+      border-color: var(--emerald-border);
+      color: var(--emerald);
+    }
+
+    /* Evaluation Advantage Bar */
+    .eval-bar-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .eval-bar-labels {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.7rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      font-family: var(--font-mono);
+    }
+
+    .eval-bar-track {
+      height: 10px;
+      width: 100%;
+      border-radius: 999px;
+      overflow: hidden;
+      background: #e2e8f0;
+      border: 1px solid var(--border-strong);
+      display: flex;
+      position: relative;
+    }
+
+    .eval-bar-black {
+      height: 100%;
+      width: 50%;
+      background: linear-gradient(90deg, #0f172a, #334155);
+      transition: width 0.38s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .eval-bar-center {
+      position: absolute;
+      left: 50%;
+      top: 0;
+      bottom: 0;
+      width: 2px;
+      background: rgba(239, 68, 68, 0.65);
+      transform: translateX(-50%);
+    }
+
+    /* 8x8 Board with Coordinates */
+    .board-shell {
+      background: var(--board-frame);
+      padding: clamp(8px, 1.5vw, 12px);
+      border-radius: var(--radius-md);
+      box-shadow: inset 0 2px 8px rgba(0, 0, 0, 0.32), var(--shadow-sm);
+    }
+
+    .board-coords-top {
+      display: grid;
+      grid-template-columns: 18px repeat(8, 1fr);
+      gap: 2px;
+      margin-bottom: 4px;
+      text-align: center;
+      font-family: var(--font-mono);
+      font-size: 0.66rem;
+      font-weight: 600;
+      color: rgba(255, 255, 255, 0.58);
+      user-select: none;
+    }
+
+    .board-with-rows {
+      display: grid;
+      grid-template-columns: 18px 1fr;
+      gap: 4px;
+      align-items: stretch;
+    }
+
+    .board-coords-left {
+      display: grid;
+      grid-template-rows: repeat(8, 1fr);
+      align-items: center;
+      text-align: center;
+      font-family: var(--font-mono);
+      font-size: 0.66rem;
+      font-weight: 600;
+      color: rgba(255, 255, 255, 0.58);
+      user-select: none;
+    }
+
+    .board-grid {
+      display: grid;
+      grid-template-columns: repeat(8, 1fr);
+      aspect-ratio: 1 / 1;
+      background: var(--board-grid);
+      gap: 2px;
+      border-radius: 6px;
+      overflow: hidden;
+      border: 2px solid rgba(15, 23, 42, 0.4);
+    }
+
+    .cell {
+      position: relative;
+      background: var(--board-cell);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: default;
+      user-select: none;
+      transition: background-color 0.14s ease;
+    }
+
+    .cell.legal {
+      cursor: pointer;
+    }
+
+    .cell.legal:hover {
+      background: var(--board-cell-hover);
+    }
+
+    .cell.last-move {
+      box-shadow: inset 0 0 0 2.5px rgba(250, 204, 21, 0.85);
+    }
+
+    .cell.hint-move {
+      box-shadow: inset 0 0 0 2.5px #60a5fa;
+      background: #238362;
+    }
+
+    .legal-dot {
+      width: 24%;
+      height: 24%;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.28);
+      pointer-events: none;
+      transition: transform 0.12s ease, background-color 0.12s ease;
+    }
+
+    .cell.legal:hover .legal-dot {
+      transform: scale(1.25);
+      background: rgba(255, 255, 255, 0.55);
+    }
+
+    /* Heatmap Score Badge on Legal Moves */
+    .heat-score {
+      position: absolute;
+      inset: 14%;
+      border-radius: 6px;
+      display: grid;
+      place-items: center;
+      font-family: var(--font-mono);
+      font-size: clamp(0.55rem, 1.3vw, 0.72rem);
+      font-weight: 700;
+      color: #ffffff;
+      pointer-events: none;
+      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.45);
+    }
+
+    .heat-score.best {
+      outline: 2px solid #facc15;
+    }
+
+    /* 3D Disc */
+    .disc {
+      width: 80%;
+      height: 80%;
+      border-radius: 50%;
+      position: relative;
+      transition: transform 0.28s cubic-bezier(0.3, 1.15, 0.4, 1);
+      box-shadow: 0 3px 6px rgba(0, 0, 0, 0.36);
+    }
+
+    .disc.black {
+      background: radial-gradient(circle at 30% 28%, #475569 0%, #1e293b 42%, #090d16 100%);
+      border: 1px solid rgba(148, 163, 184, 0.28);
+    }
+
+    .disc.white {
+      background: radial-gradient(circle at 30% 28%, #ffffff 0%, #f1f5f9 55%, #cbd5e1 100%);
+      border: 1px solid rgba(15, 23, 42, 0.16);
+    }
+
+    .disc.placed {
+      animation: discDrop 0.22s ease-out;
+    }
+
+    .disc.flipped {
+      animation: discFlip 0.34s ease-in-out;
+    }
+
+    @keyframes discDrop {
+      0% { transform: scale(0.55); opacity: 0.3; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+
+    @keyframes discFlip {
+      0% { transform: scaleX(1) scale(1); }
+      45% { transform: scaleX(0.08) scale(1.08); }
+      100% { transform: scaleX(1) scale(1); }
+    }
+
+    /* Status Notice under board */
+    .board-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      font-size: 0.78rem;
+      color: var(--text-muted);
+    }
+
+    /* ==============================
+       RIGHT COLUMN: AI REASONING LAB
+       ============================== */
+    .engine-col {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .panel-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-sm);
+      overflow: hidden;
+    }
+
+    .panel-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 12px 16px;
+      background: var(--surface-soft);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .panel-title {
+      font-size: 0.85rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .phase-tag {
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: var(--primary-soft);
+      color: var(--primary);
+      border: 1px solid var(--primary-border);
+    }
+
+    .phase-tag.exact {
+      background: var(--emerald-soft);
+      color: var(--emerald);
+      border-color: var(--emerald-border);
+    }
+
+    .panel-body {
+      padding: 14px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    /* Telemetry Grid */
+    .telemetry-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+    }
+
+    .tele-box {
+      padding: 10px 12px;
+      border-radius: var(--radius-sm);
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .tele-label {
+      font-size: 0.68rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--text-muted);
+    }
+
+    .tele-val {
+      font-family: var(--font-mono);
+      font-size: 1.05rem;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      color: var(--text);
+    }
+
+    .tele-val.blue { color: var(--primary); }
+    .tele-val.green { color: var(--emerald); }
+    .tele-val.amber { color: var(--amber); }
+
+    .tele-sub {
+      font-size: 0.68rem;
+      color: var(--text-muted);
+    }
+
+    /* Principal Variation Line */
+    .pv-box {
+      padding: 10px 12px;
+      border-radius: var(--radius-sm);
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .pv-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.7rem;
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+
+    .pv-moves {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      min-height: 24px;
+      align-items: center;
+    }
+
+    .pv-chip {
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 5px;
+      background: var(--surface);
+      border: 1px solid var(--border-strong);
+      color: var(--text);
+    }
+
+    .pv-chip.first {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #ffffff;
+    }
+
+    .pv-arrow {
+      font-size: 0.72rem;
+      color: var(--text-muted);
+    }
+
+    /* Heuristic Factor Breakdown */
+    .factors-list {
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+
+    .factor-row {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .factor-head {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.74rem;
+    }
+
+    .factor-name {
+      font-weight: 600;
+      color: var(--text-secondary);
+    }
+
+    .factor-num {
+      font-family: var(--font-mono);
+      font-weight: 700;
+      font-size: 0.72rem;
+    }
+
+    .factor-num.pos { color: var(--emerald); }
+    .factor-num.neg { color: var(--rose); }
+
+    .factor-bar {
+      height: 6px;
+      border-radius: 999px;
+      background: var(--surface-muted);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .factor-center {
+      position: absolute;
+      left: 50%;
+      top: 0;
+      bottom: 0;
+      width: 1px;
+      background: var(--border-strong);
+    }
+
+    .factor-fill {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      border-radius: 999px;
+      transition: left 0.25s ease, width 0.25s ease;
+    }
+
+    /* Move Log */
+    .log-list {
+      max-height: 150px;
+      overflow-y: auto;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      align-content: flex-start;
+    }
+
+    .log-item {
+      font-family: var(--font-mono);
+      font-size: 0.73rem;
+      padding: 3px 7px;
+      border-radius: 6px;
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .log-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+    }
+
+    .log-dot.black { background: #0f172a; border: 1px solid #475569; }
+    .log-dot.white { background: #f8fafc; border: 1px solid #94a3b8; }
+
+    /* Game Result Banner */
+    .result-banner {
+      display: none;
+      padding: 14px 16px;
+      border-radius: var(--radius-md);
+      background: var(--emerald-soft);
+      border: 1px solid var(--emerald-border);
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .result-banner.visible { display: flex; }
+    .result-banner.lost {
+      background: var(--rose-soft);
+      border-color: var(--rose-border);
+    }
+    .result-banner.draw {
+      background: var(--amber-soft);
+      border-color: var(--amber-border);
+    }
+
+    .result-banner h3 {
+      font-size: 0.98rem;
+      font-weight: 800;
+    }
+
+    .result-banner p {
+      font-size: 0.8rem;
+      color: var(--text-secondary);
+    }
+
+    /* ==============================
+       INTERACTIVE TUTORIAL MODAL
+       ============================== */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.58);
+      backdrop-filter: blur(3px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 60;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .tutorial-modal {
+      width: 100%;
+      max-width: 560px;
+      max-height: 90vh;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      box-shadow: 0 24px 54px rgba(15, 23, 42, 0.24);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      animation: tutIn 0.18s ease-out;
+    }
+
+    @keyframes tutIn {
+      from { opacity: 0; transform: translateY(10px) scale(0.98); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    .tut-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 15px 18px;
+      border-bottom: 1px solid var(--border);
+      background: var(--surface-soft);
+    }
+
+    .tut-head-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .tut-step-badge {
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: var(--primary-soft);
+      color: var(--primary);
+      border: 1px solid var(--primary-border);
+    }
+
+    .tut-head h2 {
+      font-size: 1rem;
+      font-weight: 800;
+    }
+
+    .tut-body {
+      padding: 18px 20px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .tut-lead {
+      font-size: 0.9rem;
+      color: var(--text-secondary);
+      line-height: 1.6;
+    }
+
+    .tut-lead strong {
+      color: var(--text);
+    }
+
+    .tut-visual-box {
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .mini-board {
+      display: grid;
+      gap: 3px;
+      background: rgba(15, 23, 42, 0.35);
+      padding: 5px;
+      border-radius: 8px;
+      border: 2px solid var(--board-frame);
+      background-color: var(--board-frame);
+    }
+
+    .mini-board.cols-4 { grid-template-columns: repeat(4, 48px); }
+    .mini-board.cols-5 { grid-template-columns: repeat(5, 48px); }
+
+    .mini-cell {
+      width: 48px;
+      height: 48px;
+      background: var(--board-cell);
+      border-radius: 4px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      font-weight: 700;
+      color: #ffffff;
+    }
+
+    .mini-cell.target {
+      cursor: pointer;
+      box-shadow: inset 0 0 0 2.5px #facc15;
+      background: #278a60;
+      animation: pulseTarget 1.4s infinite;
+    }
+
+    @keyframes pulseTarget {
+      0%, 100% { box-shadow: inset 0 0 0 2.5px rgba(250, 204, 21, 0.95); }
+      50% { box-shadow: inset 0 0 0 4px rgba(250, 204, 21, 0.55); }
+    }
+
+    .mini-cell.zone-good { background: rgba(5, 150, 105, 0.85); }
+    .mini-cell.zone-bad  { background: rgba(225, 29, 72, 0.78); }
+    .mini-cell.zone-ok   { background: rgba(37, 99, 235, 0.62); }
+
+    .tut-feedback {
+      font-size: 0.82rem;
+      font-weight: 600;
+      text-align: center;
+      color: var(--text-secondary);
+    }
+
+    .tut-feedback.success {
+      color: var(--emerald);
+    }
+
+    .tut-list {
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+
+    .tut-point {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 10px 12px;
+      border-radius: var(--radius-sm);
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      font-size: 0.84rem;
+      color: var(--text-secondary);
+    }
+
+    .tut-point strong {
+      color: var(--text);
+    }
+
+    .tut-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      flex-shrink: 0;
+      margin-top: 5px;
+    }
+
+    .tut-foot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+      padding: 13px 18px;
+      border-top: 1px solid var(--border);
+      background: var(--surface-soft);
+    }
+
+    .tut-optout {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .tut-dots {
+      display: flex;
+      gap: 6px;
+    }
+
+    .tut-pip {
+      width: 8px;
+      height: 8px;
+      border-radius: 999px;
+      background: var(--border-strong);
+      transition: width 0.2s, background-color 0.2s;
+    }
+
+    .tut-pip.active {
+      width: 22px;
+      background: var(--primary);
+    }
+
+    .tut-nav {
+      display: flex;
+      gap: 8px;
+    }
+
+    @media (max-width: 480px) {
+      .mini-board.cols-4 { grid-template-columns: repeat(4, 42px); }
+      .mini-board.cols-5 { grid-template-columns: repeat(5, 42px); }
+      .mini-cell { width: 42px; height: 42px; }
+    }
+
+    /* ==============================
+       RESPONSIVE BREAKPOINTS
+       ============================== */
+    @media (max-width: 920px) {
+      .main-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .board-card {
+        max-width: 640px;
+        width: 100%;
+        margin: 0 auto;
+      }
+
+      .engine-col {
+        max-width: 640px;
+        width: 100%;
+        margin: 0 auto;
+      }
+    }
+
+    @media (max-width: 600px) {
+      .brand-sub,
+      .algo-pill,
+      .hide-sm {
+        display: none;
+      }
+
+      .toolbar {
+        padding: 10px;
+        gap: 8px;
+      }
+
+      .toolbar-group {
+        width: 100%;
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 8px;
+      }
+
+      .toolbar-group.actions {
+        grid-template-columns: repeat(3, 1fr);
+      }
+
+      .field-group {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 3px;
+      }
+
+      .select-input,
+      .btn {
+        width: 100%;
+      }
+
+      .score-strip {
+        grid-template-columns: 1fr 1fr;
+        gap: 8px;
+      }
+
+      .turn-badge {
+        grid-column: 1 / -1;
+        order: -1;
+      }
+
+      .player-score {
+        font-size: 1.15rem;
+      }
+
+      .board-coords-top,
+      .board-coords-left {
+        font-size: 0.58rem;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="top-trim" aria-hidden="true"></div>
+
+  <main class="app">
+    <!-- Top Header -->
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-logo" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="3" width="18" height="18" rx="3"/>
+            <circle cx="9" cy="9" r="2.2" fill="currentColor"/>
+            <circle cx="15" cy="15" r="2.2" fill="currentColor"/>
+            <circle cx="15" cy="9" r="2.2"/>
+            <circle cx="9" cy="15" r="2.2"/>
+          </svg>
+        </div>
+        <div>
+          <h1 class="brand-title">Reversi AI Lab</h1>
+          <p class="brand-sub">Negamax Iterative Deepening · Alpha-Beta Pruning · Zobrist TT · Exact Endgame Solver</p>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <span class="algo-pill" title="Mesin pencarian aktif">PVS + Zobrist 64K</span>
+        <button id="tutorialBtn" class="icon-btn" type="button" title="Panduan cara bermain Reversi">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/>
+            <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/>
+          </svg>
+          <span>Cara Main</span>
+        </button>
+        <button id="heatmapToggle" class="icon-btn" type="button" title="Tampilkan skor evaluasi AI di setiap langkah legal">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="10"/>
+            <path d="M12 16v-4"/>
+            <path d="M12 8h.01"/>
+          </svg>
+          <span class="hide-sm">Analisis Papan</span>
+        </button>
+        <button id="soundToggle" class="icon-btn" type="button" title="Suara" aria-label="Suara">
+          <svg id="soundIcon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
+            <path d="M15.54 8.46a5 5 0 0 1 0 7.07"/>
+          </svg>
+        </button>
+        <button id="themeToggle" class="icon-btn" type="button" title="Tema Terang/Gelap" aria-label="Ganti tema">
+          <svg id="themeIcon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- Controls Toolbar -->
+    <section class="toolbar" aria-label="Pengaturan permainan">
+      <div class="toolbar-group">
+        <div class="field-group">
+          <span class="field-label">Mode</span>
+          <select id="modeSelect" class="select-input">
+            <option value="hva-black" selected>Anda (Hitam) vs AI</option>
+            <option value="hva-white">Anda (Putih) vs AI</option>
+            <option value="pvp-local">2 Pemain Lokal (Hitam vs Putih)</option>
+            <option value="pvp-online">Mabar Online (Room)</option>
+            <option value="ava">Tonton AI vs AI</option>
+          </select>
+        </div>
+
+        <div class="field-group">
+          <span class="field-label">Level AI</span>
+          <select id="levelSelect" class="select-input">
+            <option value="easy">Dasar (Depth 2)</option>
+            <option value="medium">Taktis (Depth 4)</option>
+            <option value="hard" selected>Ahli (Depth 6 + Exact 10)</option>
+            <option value="gm">Grandmaster (ID 650ms + Exact 12)</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="toolbar-group actions">
+        <button type="button" id="hintBtn" class="btn btn-ghost" title="Minta mesin menghitung langkah terbaik">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M9 18h6"/><path d="M10 22h4"/>
+            <path d="M12 2a7 7 0 0 0-4 12.7V17h8v-2.3A7 7 0 0 0 12 2z"/>
+          </svg>
+          Saran AI
+        </button>
+        <button type="button" id="undoBtn" class="btn btn-ghost" disabled>Undo</button>
+        <button type="button" id="newGameBtn" class="btn btn-primary">Mulai Baru</button>
+      </div>
+    </section>
+
+    <!-- Main 2-Column Workspace -->
+    <section class="main-grid">
+      <!-- Left: Game Board -->
+      <div class="board-card">
+        <div class="score-strip">
+          <div class="player-card active-turn" id="blackCard">
+            <span class="mini-disc black"></span>
+            <div class="player-meta">
+              <div class="player-name" id="blackName">Hitam</div>
+              <div class="player-role" id="blackRole">Anda</div>
+            </div>
+            <div class="player-score" id="blackScore">2</div>
+          </div>
+
+          <div class="turn-badge" id="turnBadge">Giliran Hitam</div>
+
+          <div class="player-card right" id="whiteCard">
+            <span class="mini-disc white"></span>
+            <div class="player-meta">
+              <div class="player-name" id="whiteName">Putih</div>
+              <div class="player-role" id="whiteRole">AI Ahli</div>
+            </div>
+            <div class="player-score" id="whiteScore">2</div>
+          </div>
+        </div>
+
+        <!-- Live Eval Bar -->
+        <div class="eval-bar-wrap">
+          <div class="eval-bar-labels">
+            <span>Keunggulan Hitam</span>
+            <span id="evalNumeric">0.0 (Seimbang)</span>
+            <span>Keunggulan Putih</span>
+          </div>
+          <div class="eval-bar-track" title="Estimasi evaluasi mesin (kiri = Hitam unggul, kanan = Putih unggul)">
+            <div class="eval-bar-black" id="evalBarBlack"></div>
+            <div class="eval-bar-center"></div>
+          </div>
+        </div>
+
+        <!-- Result Banner -->
+        <div class="result-banner" id="resultBanner" aria-live="polite">
+          <div>
+            <h3 id="resultTitle">Permainan Selesai</h3>
+            <p id="resultDesc"></p>
+          </div>
+          <button type="button" class="btn btn-primary" id="playAgainBtn">Main Lagi</button>
+        </div>
+
+        <!-- 8x8 Board -->
+        <div class="board-shell">
+          <div class="board-coords-top">
+            <span></span><span>a</span><span>b</span><span>c</span><span>d</span><span>e</span><span>f</span><span>g</span><span>h</span>
+          </div>
+          <div class="board-with-rows">
+            <div class="board-coords-left">
+              <span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span><span>8</span>
+            </div>
+            <div class="board-grid" id="boardGrid" role="grid" aria-label="Papan Reversi 8 kali 8"></div>
+          </div>
+        </div>
+
+        <div class="board-footer">
+          <span id="boardStatusMsg">Pilih kotak bertitik untuk menjepit keping lawan.</span>
+          <span id="emptyCountLabel">60 kotak tersisa</span>
+        </div>
+      </div>
+
+      <!-- Right: Algorithmic Reasoning Telemetry -->
+      <aside class="engine-col" aria-label="Panel penalaran algoritma AI">
+        <!-- Search Telemetry -->
+        <div class="panel-card">
+          <div class="panel-head">
+            <div class="panel-title">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="var(--primary)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="4" y="4" width="16" height="16" rx="2"/>
+                <rect x="9" y="9" width="6" height="6"/>
+                <path d="M9 1v3M15 1v3M9 20v3M15 20v3M20 9h3M20 14h3M1 9h3M1 14h3"/>
+              </svg>
+              Telemetri Mesin Pencarian
+            </div>
+            <span class="phase-tag" id="phaseTag">Pembukaan</span>
+          </div>
+
+          <div class="panel-body">
+            <div class="telemetry-grid">
+              <div class="tele-box">
+                <span class="tele-label">Kedalaman (Depth)</span>
+                <span class="tele-val blue" id="teleDepth">-</span>
+                <span class="tele-sub" id="teleSearchType">Iterative Deepening</span>
+              </div>
+              <div class="tele-box">
+                <span class="tele-label">Node Dievaluasi</span>
+                <span class="tele-val" id="teleNodes">0</span>
+                <span class="tele-sub" id="teleNps">0 node/dtk</span>
+              </div>
+              <div class="tele-box">
+                <span class="tele-label">Alpha-Beta Cutoffs</span>
+                <span class="tele-val green" id="telePruning">0%</span>
+                <span class="tele-sub" id="teleCutCount">0 cabang dipangkas</span>
+              </div>
+              <div class="tele-box">
+                <span class="tele-label">Zobrist TT Hits</span>
+                <span class="tele-val amber" id="teleTtHits">0</span>
+                <span class="tele-sub" id="teleTime">0 ms</span>
+              </div>
+            </div>
+
+            <div class="pv-box">
+              <div class="pv-head">
+                <span>Principal Variation (Prediksi Jalur Terbaik)</span>
+                <span id="pvScoreTag">-</span>
+              </div>
+              <div class="pv-moves" id="pvMoves">
+                <span style="font-size:0.75rem;color:var(--text-muted);">Jalankan langkah atau klik Saran AI untuk melihat jalur kalkulasi.</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Heuristic Decomposition -->
+        <div class="panel-card">
+          <div class="panel-head">
+            <div class="panel-title">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="var(--emerald)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M3 3v18h18"/>
+                <path d="M18 17V9"/>
+                <path d="M13 17V5"/>
+                <path d="M8 17v-3"/>
+              </svg>
+              Dekomposisi Heuristik (Perspektif Hitam)
+            </div>
+          </div>
+
+          <div class="panel-body">
+            <div class="factors-list">
+              <div class="factor-row">
+                <div class="factor-head">
+                  <span class="factor-name">Sudut &amp; Stabilitas Tepi</span>
+                  <span class="factor-num" id="facCornerVal">0</span>
+                </div>
+                <div class="factor-bar">
+                  <div class="factor-center"></div>
+                  <div class="factor-fill" id="facCornerBar"></div>
+                </div>
+              </div>
+
+              <div class="factor-row">
+                <div class="factor-head">
+                  <span class="factor-name">Mobilitas (Opsi Langkah)</span>
+                  <span class="factor-num" id="facMobVal">0</span>
+                </div>
+                <div class="factor-bar">
+                  <div class="factor-center"></div>
+                  <div class="factor-fill" id="facMobBar"></div>
+                </div>
+              </div>
+
+              <div class="factor-row">
+                <div class="factor-head">
+                  <span class="factor-name">Kontrol Posisi &amp; Risiko X-Square</span>
+                  <span class="factor-num" id="facPosVal">0</span>
+                </div>
+                <div class="factor-bar">
+                  <div class="factor-center"></div>
+                  <div class="factor-fill" id="facPosBar"></div>
+                </div>
+              </div>
+
+              <div class="factor-row">
+                <div class="factor-head">
+                  <span class="factor-name">Efisiensi Frontier (Anti-Terbuka)</span>
+                  <span class="factor-num" id="facFrontVal">0</span>
+                </div>
+                <div class="factor-bar">
+                  <div class="factor-center"></div>
+                  <div class="factor-fill" id="facFrontBar"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Move Log -->
+        <div class="panel-card">
+          <div class="panel-head">
+            <div class="panel-title">Log Notasi Langkah</div>
+            <span style="font-family:var(--font-mono);font-size:0.72rem;color:var(--text-muted);" id="moveCountTag">0 ply</span>
+          </div>
+          <div class="panel-body">
+            <div class="log-list" id="moveLog">
+              <span style="font-size:0.76rem;color:var(--text-muted);">Belum ada langkah.</span>
+            </div>
+          </div>
+        </div>
+      </aside>
+    </section>
+  </main>
+
+  <!-- Interactive Tutorial Modal -->
+  <div class="modal-backdrop" id="tutorialModal" role="dialog" aria-modal="true" aria-labelledby="tutModalTitle">
+    <div class="tutorial-modal">
+      <div class="tut-head">
+        <div class="tut-head-left">
+          <span class="tut-step-badge" id="tutStepBadge">1 / 4</span>
+          <h2 id="tutModalTitle">Cara Bermain Reversi</h2>
+        </div>
+        <button type="button" class="icon-btn" id="closeTutorialBtn" aria-label="Tutup">&times;</button>
+      </div>
+
+      <div class="tut-body" id="tutBody"></div>
+
+      <div class="tut-foot">
+        <label class="tut-optout">
+          <input type="checkbox" id="tutHideCheck" />
+          <span>Jangan tampilkan otomatis</span>
+        </label>
+        <div class="tut-dots" id="tutDots"></div>
+        <div class="tut-nav">
+          <button type="button" class="btn btn-ghost" id="tutPrevBtn">Sebelumnya</button>
+          <button type="button" class="btn btn-primary" id="tutNextBtn">Lanjut</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="../../assets/module-mp.js"></script>
+  <script>
+    // =========================================================================
+    // REVERSI AI ENGINE
+    // Algorithms:
+    //  1. 64-bit Zobrist Hashing + Fixed-Size Transposition Table (65,536 slots)
+    //  2. Iterative Deepening Negamax + Principal Variation Search (PVS / Alpha-Beta)
+    //  3. Dynamic Move Ordering (TT Move -> Corner -> Dynamic Positional Weight)
+    //  4. Multi-Phase Evaluation (Corner Stability, Mobility, Dynamic X/C-Squares,
+    //     Frontier Discs, Parity)
+    //  5. Exact Endgame Solver (proves mathematically exact disc differential)
+    // =========================================================================
+
+    const BLACK = 1;
+    const WHITE = -1;
+    const EMPTY = 0;
+
+    const DIRS = [
+      [-1, -1], [-1, 0], [-1, 1],
+      [0, -1],           [0, 1],
+      [1, -1],  [1, 0],  [1, 1]
+    ];
+
+    const COLS = 'abcdefgh';
+    const CORNERS = [0, 7, 56, 63];
+
+    // Base static positional weights (X-squares and C-squares adjusted dynamically)
+    const BASE_WEIGHTS = new Int16Array([
+      120, -25,  20,   5,   5,  20, -25, 120,
+      -25, -45,  -5,  -5,  -5,  -5, -45, -25,
+       20,  -5,  15,   3,   3,  15,  -5,  20,
+        5,  -5,   3,   3,   3,   3,  -5,   5,
+        5,  -5,   3,   3,   3,   3,  -5,   5,
+       20,  -5,  15,   3,   3,  15,  -5,  20,
+      -25, -45,  -5,  -5,  -5,  -5, -45, -25,
+      120, -25,  20,   5,   5,  20, -25, 120
+    ]);
+
+    // Corner adjacency map: [cornerIdx, c1, c2, xSquare]
+    const CORNER_ZONES = [
+      [0,  1,  8,  9],
+      [7,  6, 15, 14],
+      [56, 48, 57, 49],
+      [63, 55, 62, 54]
+    ];
+
+    // Deterministic PRNG (Mulberry32) for Zobrist keys
+    function createRng(seed) {
+      let a = seed >>> 0;
+      return () => {
+        a |= 0; a = (a + 0x6D2B79F5) | 0;
+        let t = Math.imul(a ^ (a >>> 15), 1 | a);
+        t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+        return ((t ^ (t >>> 14)) >>> 0);
+      };
+    }
+
+    const rng = createRng(0x52455645);
+    const ZOBRIST_HI = new Uint32Array(64 * 2);
+    const ZOBRIST_LO = new Uint32Array(64 * 2);
+    for (let i = 0; i < 128; i++) {
+      ZOBRIST_HI[i] = rng();
+      ZOBRIST_LO[i] = rng();
+    }
+    const ZOBRIST_TURN_HI = rng();
+    const ZOBRIST_TURN_LO = rng();
+
+    // Fixed-size Transposition Table (65,536 entries) — zero GC churn
+    const TT_SIZE = 1 << 16;
+    const TT_MASK = TT_SIZE - 1;
+    const TT_EXACT = 1;
+    const TT_LOWER = 2;
+    const TT_UPPER = 3;
+
+    const ttKeyHi = new Uint32Array(TT_SIZE);
+    const ttKeyLo = new Uint32Array(TT_SIZE);
+    const ttDepth = new Int8Array(TT_SIZE);
+    const ttFlag  = new Uint8Array(TT_SIZE);
+    const ttExact = new Uint8Array(TT_SIZE);
+    const ttScore = new Int32Array(TT_SIZE);
+    const ttMove  = new Int8Array(TT_SIZE);
+
+    function clearTT() {
+      ttFlag.fill(0);
+      ttExact.fill(0);
+    }
+
+    function computeZobrist(board, player) {
+      let hi = 0, lo = 0;
+      for (let i = 0; i < 64; i++) {
+        const v = board[i];
+        if (v !== EMPTY) {
+          const idx = (i << 1) + (v === BLACK ? 0 : 1);
+          hi = (hi ^ ZOBRIST_HI[idx]) >>> 0;
+          lo = (lo ^ ZOBRIST_LO[idx]) >>> 0;
+        }
+      }
+      if (player === WHITE) {
+        hi = (hi ^ ZOBRIST_TURN_HI) >>> 0;
+        lo = (lo ^ ZOBRIST_TURN_LO) >>> 0;
+      }
+      return { hi, lo };
+    }
+
+    // ==============================
+    // CORE GAME RULES
+    // ==============================
+    function coordName(idx) {
+      return COLS[idx & 7] + ((idx >> 3) + 1);
+    }
+
+    function getFlips(board, idx, player) {
+      if (board[idx] !== EMPTY) return null;
+      const r0 = idx >> 3;
+      const c0 = idx & 7;
+      const opp = -player;
+      let flips = null;
+
+      for (let d = 0; d < 8; d++) {
+        const dr = DIRS[d][0];
+        const dc = DIRS[d][1];
+        let r = r0 + dr;
+        let c = c0 + dc;
+        let count = 0;
+
+        while (r >= 0 && r < 8 && c >= 0 && c < 8 && board[(r << 3) | c] === opp) {
+          r += dr;
+          c += dc;
+          count++;
+        }
+
+        if (count > 0 && r >= 0 && r < 8 && c >= 0 && c < 8 && board[(r << 3) | c] === player) {
+          if (!flips) flips = [];
+          let fr = r0 + dr;
+          let fc = c0 + dc;
+          for (let k = 0; k < count; k++) {
+            flips.push((fr << 3) | fc);
+            fr += dr;
+            fc += dc;
+          }
+        }
+      }
+      return flips;
+    }
+
+    function getLegalMoves(board, player) {
+      const moves = [];
+      for (let i = 0; i < 64; i++) {
+        if (board[i] === EMPTY) {
+          const flips = getFlips(board, i, player);
+          if (flips) moves.push(i);
+        }
+      }
+      return moves;
+    }
+
+    function countMobility(board, player) {
+      let count = 0;
+      for (let i = 0; i < 64; i++) {
+        if (board[i] === EMPTY && getFlips(board, i, player)) count++;
+      }
+      return count;
+    }
+
+    function countDiscs(board) {
+      let black = 0, white = 0;
+      for (let i = 0; i < 64; i++) {
+        if (board[i] === BLACK) black++;
+        else if (board[i] === WHITE) white++;
+      }
+      return { black, white, empty: 64 - black - white };
+    }
+
+    // ==============================
+    // MULTI-PHASE HEURISTIC EVALUATION
+    // ==============================
+    function evaluateBreakdown(board) {
+      // Returns perspective of BLACK (+ favors Black, - favors White)
+      let blackCount = 0, whiteCount = 0;
+      let posScore = 0;
+      let blackFrontier = 0, whiteFrontier = 0;
+
+      for (let i = 0; i < 64; i++) {
+        const v = board[i];
+        if (v === EMPTY) continue;
+        if (v === BLACK) blackCount++;
+        else whiteCount++;
+
+        posScore += v * BASE_WEIGHTS[i];
+
+        // Frontier check: is this disc adjacent to any empty square?
+        const r = i >> 3, c = i & 7;
+        let isFront = false;
+        for (let d = 0; d < 8; d++) {
+          const nr = r + DIRS[d][0];
+          const nc = c + DIRS[d][1];
+          if (nr >= 0 && nr < 8 && nc >= 0 && nc < 8 && board[(nr << 3) | nc] === EMPTY) {
+            isFront = true;
+            break;
+          }
+        }
+        if (isFront) {
+          if (v === BLACK) blackFrontier++;
+          else whiteFrontier++;
+        }
+      }
+
+      const empty = 64 - blackCount - whiteCount;
+
+      // Corner & Edge Stability + Dynamic X/C-Square adjustment
+      let cornerStable = 0;
+      let dynamicRiskAdj = 0;
+
+      for (let z = 0; z < 4; z++) {
+        const [corner, c1, c2, xSq] = CORNER_ZONES[z];
+        const owner = board[corner];
+        if (owner !== EMPTY) {
+          cornerStable += owner * 160;
+          // Undo X/C square penalties for the corner owner since corner is now secured!
+          if (board[xSq] === owner) dynamicRiskAdj += owner * 60;
+          if (board[c1] === owner) dynamicRiskAdj += owner * 45;
+          if (board[c2] === owner) dynamicRiskAdj += owner * 45;
+
+          // Count anchored stable edge discs extending from this corner
+          const cr = corner >> 3, cc = corner & 7;
+          const dr = cr === 0 ? 1 : -1;
+          const dc = cc === 0 ? 1 : -1;
+          for (let step = 1; step < 7; step++) {
+            if (board[((cr + dr * step) << 3) | cc] === owner) cornerStable += owner * 26;
+            else break;
+          }
+          for (let step = 1; step < 7; step++) {
+            if (board[(cr << 3) | (cc + dc * step)] === owner) cornerStable += owner * 26;
+            else break;
+          }
+        } else {
+          // Corner is empty: penalize occupying X-square or C-square heavily
+          if (board[xSq] !== EMPTY) dynamicRiskAdj -= board[xSq] * 75;
+          if (board[c1] !== EMPTY) dynamicRiskAdj -= board[c1] * 28;
+          if (board[c2] !== EMPTY) dynamicRiskAdj -= board[c2] * 28;
+        }
+      }
+
+      // Mobility
+      const bMob = countMobility(board, BLACK);
+      const wMob = countMobility(board, WHITE);
+      const mobScore = (bMob + wMob === 0) ? 0 : Math.round(((bMob - wMob) / (bMob + wMob)) * 220);
+
+      // Frontier efficiency (fewer frontier discs is better)
+      const frontScore = (blackFrontier + whiteFrontier === 0)
+        ? 0
+        : Math.round(((whiteFrontier - blackFrontier) / (blackFrontier + whiteFrontier)) * 110);
+
+      // Disc count matters mostly late in the game
+      const discDiff = blackCount - whiteCount;
+      const discWeight = empty <= 14 ? 18 : (empty <= 28 ? 4 : -2);
+
+      // Phase-aware combination
+      const posTotal = Math.round((posScore + dynamicRiskAdj) * (empty > 20 ? 1.0 : 0.65));
+      const mobWeighted = Math.round(mobScore * (empty > 18 ? 1.35 : 0.85));
+      const total = cornerStable + mobWeighted + posTotal + frontScore + discDiff * discWeight;
+
+      return {
+        total,
+        cornerStable,
+        mobility: mobWeighted,
+        positional: posTotal,
+        frontier: frontScore
+      };
+    }
+
+    function evaluate(board, player) {
+      return evaluateBreakdown(board).total * player;
+    }
+
+    // ==============================
+    // SEARCH ENGINE (ITERATIVE DEEPENING + PVS + ZOBRIST TT + EXACT ENDGAME)
+    // ==============================
+    const INF = 10000000;
+    const EXACT_SCALE = 10000;
+
+    const searchMetrics = {
+      nodes: 0,
+      cutoffs: 0,
+      branches: 0,
+      ttHits: 0,
+      aborted: false,
+      deadline: 0
+    };
+
+    function scoreMoveForOrdering(board, move, ttBest) {
+      if (move === ttBest) return 100000;
+      if (move === 0 || move === 7 || move === 56 || move === 63) return 50000;
+      return BASE_WEIGHTS[move] + 100;
+    }
+
+    function negamax(board, depth, alpha, beta, player, hi, lo, isExact, passedLast) {
+      searchMetrics.nodes++;
+      if ((searchMetrics.nodes & 2047) === 0 && performance.now() >= searchMetrics.deadline) {
+        searchMetrics.aborted = true;
+        return 0;
+      }
+
+      const alphaOrig = alpha;
+      const ttIdx = lo & TT_MASK;
+      let ttBestMove = -1;
+
+      if (ttFlag[ttIdx] !== 0 && ttKeyHi[ttIdx] === hi && ttKeyLo[ttIdx] === lo) {
+        ttBestMove = ttMove[ttIdx];
+        if (ttDepth[ttIdx] >= depth && ttExact[ttIdx] === (isExact ? 1 : 0)) {
+          const cached = ttScore[ttIdx];
+          const flag = ttFlag[ttIdx];
+          searchMetrics.ttHits++;
+          if (flag === TT_EXACT) return cached;
+          if (flag === TT_LOWER && cached > alpha) alpha = cached;
+          else if (flag === TT_UPPER && cached < beta) beta = cached;
+          if (alpha >= beta) {
+            searchMetrics.cutoffs++;
+            return cached;
+          }
+        }
+      }
+
+      if (depth === 0) {
+        if (isExact) {
+          const c = countDiscs(board);
+          return (c.black - c.white) * player * EXACT_SCALE;
+        }
+        return evaluate(board, player);
+      }
+
+      const moves = getLegalMoves(board, player);
+      if (moves.length === 0) {
+        if (passedLast) {
+          // Terminal game state!
+          const c = countDiscs(board);
+          return (c.black - c.white) * player * EXACT_SCALE;
+        }
+        // Pass turn
+        const nextHi = (hi ^ ZOBRIST_TURN_HI) >>> 0;
+        const nextLo = (lo ^ ZOBRIST_TURN_LO) >>> 0;
+        return -negamax(board, depth, -beta, -alpha, -player, nextHi, nextLo, isExact, true);
+      }
+
+      // Move ordering for maximum Alpha-Beta cutoffs
+      if (moves.length > 1) {
+        moves.sort((a, b) => scoreMoveForOrdering(board, b, ttBestMove) - scoreMoveForOrdering(board, a, ttBestMove));
+      }
+
+      let bestVal = -INF;
+      let bestMove = moves[0];
+      const pIdxOffset = player === BLACK ? 0 : 1;
+      const oppIdxOffset = 1 - pIdxOffset;
+
+      for (let m = 0; m < moves.length; m++) {
+        const move = moves[m];
+        const flips = getFlips(board, move, player);
+        searchMetrics.branches++;
+
+        // Apply move + incremental Zobrist hash update
+        board[move] = player;
+        let nHi = (hi ^ ZOBRIST_HI[(move << 1) + pIdxOffset] ^ ZOBRIST_TURN_HI) >>> 0;
+        let nLo = (lo ^ ZOBRIST_LO[(move << 1) + pIdxOffset] ^ ZOBRIST_TURN_LO) >>> 0;
+
+        for (let k = 0; k < flips.length; k++) {
+          const f = flips[k];
+          board[f] = player;
+          nHi = (nHi ^ ZOBRIST_HI[(f << 1) + oppIdxOffset] ^ ZOBRIST_HI[(f << 1) + pIdxOffset]) >>> 0;
+          nLo = (nLo ^ ZOBRIST_LO[(f << 1) + oppIdxOffset] ^ ZOBRIST_LO[(f << 1) + pIdxOffset]) >>> 0;
+        }
+
+        // Principal Variation Search (PVS)
+        let val;
+        if (m === 0) {
+          val = -negamax(board, depth - 1, -beta, -alpha, -player, nHi, nLo, isExact, false);
+        } else {
+          // Null-window scout search
+          val = -negamax(board, depth - 1, -alpha - 1, -alpha, -player, nHi, nLo, isExact, false);
+          if (!searchMetrics.aborted && val > alpha && val < beta) {
+            // Re-search with full window
+            val = -negamax(board, depth - 1, -beta, -alpha, -player, nHi, nLo, isExact, false);
+          }
+        }
+
+        // Undo move
+        board[move] = EMPTY;
+        for (let k = 0; k < flips.length; k++) {
+          board[flips[k]] = -player;
+        }
+
+        if (searchMetrics.aborted) return 0;
+
+        if (val > bestVal) {
+          bestVal = val;
+          bestMove = move;
+        }
+        if (val > alpha) alpha = val;
+        if (alpha >= beta) {
+          searchMetrics.cutoffs++;
+          break;
+        }
+      }
+
+      // Store in Transposition Table
+      ttKeyHi[ttIdx] = hi;
+      ttKeyLo[ttIdx] = lo;
+      ttDepth[ttIdx] = depth;
+      ttExact[ttIdx] = isExact ? 1 : 0;
+      ttScore[ttIdx] = bestVal;
+      ttMove[ttIdx] = bestMove;
+      ttFlag[ttIdx] = bestVal <= alphaOrig ? TT_UPPER : (bestVal >= beta ? TT_LOWER : TT_EXACT);
+
+      return bestVal;
+    }
+
+    function extractPV(board, player, maxLen = 8) {
+      const copy = new Int8Array(board);
+      const line = [];
+      let cur = player;
+      let { hi, lo } = computeZobrist(copy, cur);
+      const seen = new Set();
+
+      for (let i = 0; i < maxLen; i++) {
+        const sig = `${hi}:${lo}`;
+        if (seen.has(sig)) break;
+        seen.add(sig);
+
+        const idx = lo & TT_MASK;
+        if (ttFlag[idx] === 0 || ttKeyHi[idx] !== hi || ttKeyLo[idx] !== lo) break;
+        const mv = ttMove[idx];
+        if (mv < 0 || mv >= 64) break;
+        const flips = getFlips(copy, mv, cur);
+        if (!flips) break;
+
+        line.push({ move: mv, player: cur });
+        copy[mv] = cur;
+        for (let k = 0; k < flips.length; k++) copy[flips[k]] = cur;
+        cur = -cur;
+        ({ hi, lo } = computeZobrist(copy, cur));
+      }
+      return line;
+    }
+
+    function runEngineSearch(board, player, levelKey) {
+      const configMap = {
+        easy:   { maxDepth: 2, timeMs: 120, exactThreshold: 4 },
+        medium: { maxDepth: 4, timeMs: 260, exactThreshold: 8 },
+        hard:   { maxDepth: 6, timeMs: 420, exactThreshold: 10 },
+        gm:     { maxDepth: 8, timeMs: 650, exactThreshold: 12 }
+      };
+      const cfg = configMap[levelKey] || configMap.hard;
+
+      const moves = getLegalMoves(board, player);
+      if (moves.length === 0) return null;
+
+      const { empty } = countDiscs(board);
+      const useExact = empty <= cfg.exactThreshold;
+      const targetMaxDepth = useExact ? empty : cfg.maxDepth;
+
+      const t0 = performance.now();
+      searchMetrics.nodes = 0;
+      searchMetrics.cutoffs = 0;
+      searchMetrics.branches = 0;
+      searchMetrics.ttHits = 0;
+      searchMetrics.aborted = false;
+      searchMetrics.deadline = t0 + cfg.timeMs;
+
+      const workBoard = new Int8Array(board);
+      const { hi, lo } = computeZobrist(workBoard, player);
+
+      let bestMove = moves[0];
+      let bestScore = 0;
+      let reachedDepth = 1;
+      let moveScores = new Map();
+
+      // Iterative Deepening loop
+      for (let d = 1; d <= targetMaxDepth; d++) {
+        let iterBestMove = bestMove;
+        let iterBestVal = -INF;
+        const iterScores = new Map();
+
+        // Order root moves with previous iteration's best first
+        const ordered = moves.slice().sort((a, b) => {
+          if (a === bestMove) return -1;
+          if (b === bestMove) return 1;
+          return scoreMoveForOrdering(workBoard, b, -1) - scoreMoveForOrdering(workBoard, a, -1);
+        });
+
+        let alpha = -INF;
+        const beta = INF;
+        const pOff = player === BLACK ? 0 : 1;
+        const oOff = 1 - pOff;
+
+        for (let m = 0; m < ordered.length; m++) {
+          const mv = ordered[m];
+          const flips = getFlips(workBoard, mv, player);
+          searchMetrics.branches++;
+
+          workBoard[mv] = player;
+          let nHi = (hi ^ ZOBRIST_HI[(mv << 1) + pOff] ^ ZOBRIST_TURN_HI) >>> 0;
+          let nLo = (lo ^ ZOBRIST_LO[(mv << 1) + pOff] ^ ZOBRIST_TURN_LO) >>> 0;
+          for (let k = 0; k < flips.length; k++) {
+            const f = flips[k];
+            workBoard[f] = player;
+            nHi = (nHi ^ ZOBRIST_HI[(f << 1) + oOff] ^ ZOBRIST_HI[(f << 1) + pOff]) >>> 0;
+            nLo = (nLo ^ ZOBRIST_LO[(f << 1) + oOff] ^ ZOBRIST_LO[(f << 1) + pOff]) >>> 0;
+          }
+
+          const val = -negamax(workBoard, d - 1, -beta, -alpha, -player, nHi, nLo, useExact, false);
+
+          workBoard[mv] = EMPTY;
+          for (let k = 0; k < flips.length; k++) workBoard[flips[k]] = -player;
+
+          if (searchMetrics.aborted) break;
+
+          iterScores.set(mv, val);
+          if (val > iterBestVal) {
+            iterBestVal = val;
+            iterBestMove = mv;
+          }
+          if (val > alpha) alpha = val;
+        }
+
+        if (searchMetrics.aborted) break;
+
+        bestMove = iterBestMove;
+        bestScore = iterBestVal;
+        reachedDepth = d;
+        moveScores = iterScores;
+
+        // Store root result in TT so PV extraction always starts cleanly
+        const rootIdx = lo & TT_MASK;
+        ttKeyHi[rootIdx] = hi;
+        ttKeyLo[rootIdx] = lo;
+        ttDepth[rootIdx] = d;
+        ttExact[rootIdx] = useExact ? 1 : 0;
+        ttScore[rootIdx] = bestScore;
+        ttMove[rootIdx] = bestMove;
+        ttFlag[rootIdx] = TT_EXACT;
+
+        // If time spent > 60% of budget, don't start next deeper ply
+        if (performance.now() - t0 > cfg.timeMs * 0.62) break;
+      }
+
+      const elapsedMs = Math.max(1, Math.round(performance.now() - t0));
+      const pv = extractPV(board, player, Math.min(8, reachedDepth));
+      if (pv.length === 0) pv.push({ move: bestMove, player });
+
+      return {
+        bestMove,
+        score: bestScore,
+        scoreForBlack: bestScore * player,
+        isExact: useExact && reachedDepth === empty,
+        depth: reachedDepth,
+        nodes: searchMetrics.nodes,
+        cutoffs: searchMetrics.cutoffs,
+        branches: searchMetrics.branches,
+        ttHits: searchMetrics.ttHits,
+        elapsedMs,
+        pv,
+        moveScores
+      };
+    }
+
+    // Quick shallow root score evaluation for human heatmap overlay
+    function computeHeatmapScores(board, player) {
+      const moves = getLegalMoves(board, player);
+      const result = new Map();
+      if (moves.length === 0) return result;
+      const { empty } = countDiscs(board);
+      const depth = empty <= 8 ? empty : 3;
+      const isExact = empty <= 8;
+
+      const work = new Int8Array(board);
+      const { hi, lo } = computeZobrist(work, player);
+      const pOff = player === BLACK ? 0 : 1;
+      const oOff = 1 - pOff;
+      searchMetrics.aborted = false;
+      searchMetrics.deadline = performance.now() + 180;
+
+      for (const mv of moves) {
+        const flips = getFlips(work, mv, player);
+        work[mv] = player;
+        let nHi = (hi ^ ZOBRIST_HI[(mv << 1) + pOff] ^ ZOBRIST_TURN_HI) >>> 0;
+        let nLo = (lo ^ ZOBRIST_LO[(mv << 1) + pOff] ^ ZOBRIST_TURN_LO) >>> 0;
+        for (let k = 0; k < flips.length; k++) {
+          const f = flips[k];
+          work[f] = player;
+          nHi = (nHi ^ ZOBRIST_HI[(f << 1) + oOff] ^ ZOBRIST_HI[(f << 1) + pOff]) >>> 0;
+          nLo = (nLo ^ ZOBRIST_LO[(f << 1) + oOff] ^ ZOBRIST_LO[(f << 1) + pOff]) >>> 0;
+        }
+        const val = -negamax(work, Math.max(0, depth - 1), -INF, INF, -player, nHi, nLo, isExact, false);
+        work[mv] = EMPTY;
+        for (let k = 0; k < flips.length; k++) work[flips[k]] = -player;
+        result.set(mv, isExact ? Math.round(val / EXACT_SCALE) : Math.round(val / 10));
+      }
+      return result;
+    }
+
+    // ==============================
+    // AUDIO EFFECTS
+    // ==============================
+    let soundEnabled = localStorage.getItem('reversi_sound') !== 'off';
+    let audioCtx = null;
+
+    function playTone(freq, dur, type = 'sine', vol = 0.045, endFreq = null) {
+      if (!soundEnabled) return;
+      if (!audioCtx) {
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        if (Ctx) audioCtx = new Ctx();
+      }
+      if (!audioCtx) return;
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+      if (endFreq) osc.frequency.exponentialRampToValueAtTime(endFreq, audioCtx.currentTime + dur);
+      gain.gain.setValueAtTime(vol, audioCtx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start();
+      osc.stop(audioCtx.currentTime + dur);
+    }
+
+    const sfx = {
+      place: () => playTone(320, 0.055, 'triangle', 0.05, 190),
+      flip: () => playTone(520, 0.045, 'sine', 0.03, 680),
+      win: () => [440, 554, 659, 880].forEach((f, i) => setTimeout(() => playTone(f, 0.14, 'sine', 0.05), i * 85)),
+      lose: () => [330, 294, 247].forEach((f, i) => setTimeout(() => playTone(f, 0.16, 'triangle', 0.05), i * 100))
+    };
+
+    // ==============================
+    // GAME CONTROLLER & UI STATE
+    // ==============================
+    const game = {
+      board: new Int8Array(64),
+      turn: BLACK,
+      mode: 'hva-black',  // hva-black | hva-white | ava
+      level: 'hard',
+      showHeatmap: false,
+      aiThinking: false,
+      finished: false,
+      lastMove: -1,
+      lastFlips: new Set(),
+      hintMove: -1,
+      history: [],        // stack for Undo
+      moveLog: [],        // [{ player, move }]
+      aiTimer: null,
+      heatmapCache: new Map(),
+      lastSearchEval: null
+    };
+
+    const el = {
+      heatmapToggle: document.getElementById('heatmapToggle'),
+      soundToggle: document.getElementById('soundToggle'),
+      soundIcon: document.getElementById('soundIcon'),
+      themeToggle: document.getElementById('themeToggle'),
+      themeIcon: document.getElementById('themeIcon'),
+      modeSelect: document.getElementById('modeSelect'),
+      levelSelect: document.getElementById('levelSelect'),
+      hintBtn: document.getElementById('hintBtn'),
+      undoBtn: document.getElementById('undoBtn'),
+      newGameBtn: document.getElementById('newGameBtn'),
+      blackCard: document.getElementById('blackCard'),
+      whiteCard: document.getElementById('whiteCard'),
+      blackRole: document.getElementById('blackRole'),
+      whiteRole: document.getElementById('whiteRole'),
+      blackScore: document.getElementById('blackScore'),
+      whiteScore: document.getElementById('whiteScore'),
+      turnBadge: document.getElementById('turnBadge'),
+      evalNumeric: document.getElementById('evalNumeric'),
+      evalBarBlack: document.getElementById('evalBarBlack'),
+      resultBanner: document.getElementById('resultBanner'),
+      resultTitle: document.getElementById('resultTitle'),
+      resultDesc: document.getElementById('resultDesc'),
+      playAgainBtn: document.getElementById('playAgainBtn'),
+      boardGrid: document.getElementById('boardGrid'),
+      boardStatusMsg: document.getElementById('boardStatusMsg'),
+      emptyCountLabel: document.getElementById('emptyCountLabel'),
+      phaseTag: document.getElementById('phaseTag'),
+      teleDepth: document.getElementById('teleDepth'),
+      teleSearchType: document.getElementById('teleSearchType'),
+      teleNodes: document.getElementById('teleNodes'),
+      teleNps: document.getElementById('teleNps'),
+      telePruning: document.getElementById('telePruning'),
+      teleCutCount: document.getElementById('teleCutCount'),
+      teleTtHits: document.getElementById('teleTtHits'),
+      teleTime: document.getElementById('teleTime'),
+      pvScoreTag: document.getElementById('pvScoreTag'),
+      pvMoves: document.getElementById('pvMoves'),
+      facCornerVal: document.getElementById('facCornerVal'),
+      facCornerBar: document.getElementById('facCornerBar'),
+      facMobVal: document.getElementById('facMobVal'),
+      facMobBar: document.getElementById('facMobBar'),
+      facPosVal: document.getElementById('facPosVal'),
+      facPosBar: document.getElementById('facPosBar'),
+      facFrontVal: document.getElementById('facFrontVal'),
+      facFrontBar: document.getElementById('facFrontBar'),
+      moveCountTag: document.getElementById('moveCountTag'),
+      moveLog: document.getElementById('moveLog')
+    };
+
+    function isHumanTurn() {
+      if (game.finished || game.aiThinking) return false;
+      if (game.mode === 'ava') return false;
+      if (game.mode === 'pvp-local') return true;
+      if (game.mode === 'pvp-online') {
+        const myColor = (window.PlayLabSDK && PlayLabSDK.role === 'guest') ? WHITE : BLACK;
+        return game.turn === myColor;
+      }
+      if (game.mode === 'hva-black') return game.turn === BLACK;
+      if (game.mode === 'hva-white') return game.turn === WHITE;
+      return false;
+    }
+
+    function updateRolesUI() {
+      const lvlNames = { easy: 'AI Dasar', medium: 'AI Taktis', hard: 'AI Ahli', gm: 'AI Grandmaster' };
+      const aiLabel = lvlNames[game.level] || 'AI';
+      const p1 = window.PlayLabSDK ? PlayLabSDK.p1Name : 'Pemain 1';
+      const p2 = window.PlayLabSDK ? PlayLabSDK.p2Name : 'Pemain 2';
+      if (game.mode === 'pvp-local') {
+        el.blackRole.textContent = p1;
+        el.whiteRole.textContent = p2;
+      } else if (game.mode === 'pvp-online') {
+        const isHost = !window.PlayLabSDK || PlayLabSDK.role !== 'guest';
+        el.blackRole.textContent = isHost ? `${p1} (Anda)` : `${p2} (Lawan)`;
+        el.whiteRole.textContent = isHost ? `${p2} (Lawan)` : `${p1} (Anda)`;
+      } else if (game.mode === 'hva-black') {
+        el.blackRole.textContent = 'Anda';
+        el.whiteRole.textContent = aiLabel;
+      } else if (game.mode === 'hva-white') {
+        el.blackRole.textContent = aiLabel;
+        el.whiteRole.textContent = 'Anda';
+      } else {
+        el.blackRole.textContent = aiLabel;
+        el.whiteRole.textContent = aiLabel;
+      }
+    }
+
+    function initGame() {
+      clearTimeout(game.aiTimer);
+      clearTT();
+      game.board.fill(EMPTY);
+      game.board[27] = WHITE; // d4
+      game.board[28] = BLACK; // e4
+      game.board[35] = BLACK; // d5
+      game.board[36] = WHITE; // e5
+      game.turn = BLACK;
+      game.aiThinking = false;
+      game.finished = false;
+      game.lastMove = -1;
+      game.lastFlips = new Set();
+      game.hintMove = -1;
+      game.history = [];
+      game.moveLog = [];
+      game.heatmapCache = new Map();
+      game.lastSearchEval = null;
+
+      el.resultBanner.classList.remove('visible', 'lost', 'draw');
+      resetTelemetryDisplay();
+      updateRolesUI();
+      refreshAll();
+      scheduleAIIfNeeded();
+    }
+
+    function resetTelemetryDisplay() {
+      el.teleDepth.textContent = '-';
+      el.teleSearchType.textContent = 'Iterative Deepening';
+      el.teleNodes.textContent = '0';
+      el.teleNps.textContent = '0 node/dtk';
+      el.telePruning.textContent = '0%';
+      el.teleCutCount.textContent = '0 cabang dipangkas';
+      el.teleTtHits.textContent = '0';
+      el.teleTime.textContent = '0 ms';
+      el.pvScoreTag.textContent = '-';
+      el.pvMoves.innerHTML = '<span style="font-size:0.75rem;color:var(--text-muted);">Jalankan langkah atau klik Saran AI untuk melihat jalur kalkulasi.</span>';
+    }
+
+    function renderHeuristicBars() {
+      const bd = evaluateBreakdown(game.board);
+
+      function setBar(valEl, barEl, rawVal, maxScale) {
+        const display = Math.round(rawVal / 5);
+        valEl.textContent = display > 0 ? `+${display}` : `${display}`;
+        valEl.className = 'factor-num ' + (display > 0 ? 'pos' : display < 0 ? 'neg' : '');
+        const pct = Math.min(50, Math.abs(rawVal) / maxScale * 50);
+        if (rawVal >= 0) {
+          barEl.style.left = '50%';
+          barEl.style.width = `${pct}%`;
+          barEl.style.background = 'var(--emerald)';
+        } else {
+          barEl.style.left = `${50 - pct}%`;
+          barEl.style.width = `${pct}%`;
+          barEl.style.background = 'var(--rose)';
+        }
+      }
+
+      setBar(el.facCornerVal, el.facCornerBar, bd.cornerStable, 500);
+      setBar(el.facMobVal, el.facMobBar, bd.mobility, 260);
+      setBar(el.facPosVal, el.facPosBar, bd.positional, 350);
+      setBar(el.facFrontVal, el.facFrontBar, bd.frontier, 120);
+
+      if (game.lastSearchEval) {
+        updateEvalBar(game.lastSearchEval.scoreForBlack, game.lastSearchEval.isExact);
+      } else {
+        updateEvalBar(bd.total, false);
+      }
+    }
+
+    function updateEvalBar(scoreForBlack, isExact) {
+      if (isExact) {
+        const diff = Math.round(scoreForBlack / EXACT_SCALE);
+        const pct = Math.max(5, Math.min(95, 50 + diff * 2.2));
+        el.evalBarBlack.style.width = `${pct}%`;
+        el.evalNumeric.textContent = diff === 0
+          ? 'Eksak: Seri (0)'
+          : `Eksak: ${diff > 0 ? 'Hitam +' + diff : 'Putih +' + Math.abs(diff)}`;
+      } else {
+        const scaled = scoreForBlack / 40;
+        const pct = Math.max(6, Math.min(94, 50 + Math.tanh(scaled / 8) * 44));
+        el.evalBarBlack.style.width = `${pct}%`;
+        const num = (scoreForBlack / 50).toFixed(1);
+        el.evalNumeric.textContent = Math.abs(scoreForBlack) < 20
+          ? '0.0 (Seimbang)'
+          : (scoreForBlack > 0 ? `Hitam +${num}` : `Putih +${Math.abs(Number(num)).toFixed(1)}`);
+      }
+    }
+
+    function renderTelemetry(res) {
+      el.teleDepth.textContent = res.isExact ? `Exact (${res.depth})` : `Ply ${res.depth}`;
+      el.teleSearchType.textContent = res.isExact ? 'Endgame Solver Eksak' : 'PVS Iterative Deepening';
+      el.teleNodes.textContent = res.nodes.toLocaleString('id-ID');
+      const nps = Math.round((res.nodes / Math.max(1, res.elapsedMs)) * 1000);
+      el.teleNps.textContent = `${nps.toLocaleString('id-ID')} node/dtk`;
+
+      const pruneRatio = res.branches > 0
+        ? Math.min(99, Math.round((res.cutoffs / (res.branches + res.cutoffs)) * 100))
+        : 0;
+      el.telePruning.textContent = `${pruneRatio}%`;
+      el.teleCutCount.textContent = `${res.cutoffs.toLocaleString('id-ID')} cutoff`;
+      el.teleTtHits.textContent = res.ttHits.toLocaleString('id-ID');
+      el.teleTime.textContent = `${res.elapsedMs} ms`;
+
+      if (res.isExact) {
+        const diff = Math.round(res.score / EXACT_SCALE);
+        el.pvScoreTag.textContent = diff >= 0 ? `Eksak +${diff}` : `Eksak ${diff}`;
+      } else {
+        const s = (res.score / 50).toFixed(1);
+        el.pvScoreTag.textContent = res.score >= 0 ? `+${s}` : `${s}`;
+      }
+
+      el.pvMoves.innerHTML = res.pv.map((step, i) => {
+        const arrow = i > 0 ? '<span class="pv-arrow">&rarr;</span>' : '';
+        const cls = i === 0 ? 'pv-chip first' : 'pv-chip';
+        return `${arrow}<span class="${cls}">${coordName(step.move)}</span>`;
+      }).join('');
+
+      game.lastSearchEval = { scoreForBlack: res.scoreForBlack, isExact: res.isExact };
+      updateEvalBar(res.scoreForBlack, res.isExact);
+    }
+
+    function renderMoveLog() {
+      el.moveCountTag.textContent = `${game.moveLog.length} ply`;
+      if (game.moveLog.length === 0) {
+        el.moveLog.innerHTML = '<span style="font-size:0.76rem;color:var(--text-muted);">Belum ada langkah.</span>';
+        return;
+      }
+      el.moveLog.innerHTML = game.moveLog.map((item, idx) => `
+        <span class="log-item">
+          <span style="color:var(--text-muted);">${idx + 1}.</span>
+          <span class="log-dot ${item.player === BLACK ? 'black' : 'white'}"></span>
+          <span>${item.pass ? 'PASS' : coordName(item.move)}</span>
+        </span>
+      `).join('');
+      el.moveLog.scrollTop = el.moveLog.scrollHeight;
+    }
+
+    function renderBoard() {
+      const legalList = (!game.finished && !game.aiThinking) ? getLegalMoves(game.board, game.turn) : [];
+      const legalSet = new Set(legalList);
+      const canClick = isHumanTurn();
+
+      let bestHeatScore = -Infinity;
+      if (game.showHeatmap && canClick && legalList.length > 0) {
+        game.heatmapCache = computeHeatmapScores(game.board, game.turn);
+        game.heatmapCache.forEach(v => { if (v > bestHeatScore) bestHeatScore = v; });
+      } else {
+        game.heatmapCache = new Map();
+      }
+
+      const frag = document.createDocumentFragment();
+      for (let i = 0; i < 64; i++) {
+        const cell = document.createElement('div');
+        cell.className = 'cell';
+        cell.dataset.idx = i;
+        cell.setAttribute('role', 'gridcell');
+        cell.setAttribute('aria-label', coordName(i));
+
+        if (i === game.lastMove) cell.classList.add('last-move');
+        if (i === game.hintMove) cell.classList.add('hint-move');
+
+        const v = game.board[i];
+        if (v !== EMPTY) {
+          const disc = document.createElement('div');
+          disc.className = `disc ${v === BLACK ? 'black' : 'white'}`;
+          if (i === game.lastMove) disc.classList.add('placed');
+          else if (game.lastFlips.has(i)) disc.classList.add('flipped');
+          cell.appendChild(disc);
+        } else if (legalSet.has(i) && canClick) {
+          cell.classList.add('legal');
+          if (game.showHeatmap && game.heatmapCache.has(i)) {
+            const sc = game.heatmapCache.get(i);
+            const badge = document.createElement('div');
+            badge.className = 'heat-score' + (sc === bestHeatScore ? ' best' : '');
+            const bg = sc > 8 ? 'rgba(5,150,105,0.78)'
+              : sc < -8 ? 'rgba(225,29,72,0.75)'
+              : 'rgba(37,99,235,0.72)';
+            badge.style.background = bg;
+            badge.textContent = sc > 0 ? `+${sc}` : `${sc}`;
+            cell.appendChild(badge);
+          } else {
+            const dot = document.createElement('div');
+            dot.className = 'legal-dot';
+            cell.appendChild(dot);
+          }
+        }
+        frag.appendChild(cell);
+      }
+
+      el.boardGrid.innerHTML = '';
+      el.boardGrid.appendChild(frag);
+    }
+
+    function refreshAll() {
+      const counts = countDiscs(game.board);
+      el.blackScore.textContent = counts.black;
+      el.whiteScore.textContent = counts.white;
+      el.emptyCountLabel.textContent = `${counts.empty} kotak tersisa`;
+
+      // Game phase badge
+      if (counts.empty <= 12) {
+        el.phaseTag.textContent = 'Endgame Eksak';
+        el.phaseTag.className = 'phase-tag exact';
+      } else if (counts.empty <= 40) {
+        el.phaseTag.textContent = 'Fase Tengah';
+        el.phaseTag.className = 'phase-tag';
+      } else {
+        el.phaseTag.textContent = 'Pembukaan';
+        el.phaseTag.className = 'phase-tag';
+      }
+
+      el.blackCard.classList.toggle('active-turn', !game.finished && game.turn === BLACK);
+      el.whiteCard.classList.toggle('active-turn', !game.finished && game.turn === WHITE);
+
+      if (game.finished) {
+        el.turnBadge.textContent = 'Selesai';
+        el.turnBadge.className = 'turn-badge finished';
+      } else if (game.aiThinking) {
+        el.turnBadge.textContent = 'AI Menghitung...';
+        el.turnBadge.className = 'turn-badge thinking';
+      } else {
+        el.turnBadge.textContent = game.turn === BLACK ? 'Giliran Hitam' : 'Giliran Putih';
+        el.turnBadge.className = 'turn-badge';
+      }
+
+      el.undoBtn.disabled = game.history.length === 0 || game.aiThinking || game.mode === 'ava';
+      el.hintBtn.disabled = !isHumanTurn();
+
+      renderBoard();
+      renderHeuristicBars();
+      renderMoveLog();
+    }
+
+    function executeMove(moveIdx, saveUndo = false) {
+      const flips = getFlips(game.board, moveIdx, game.turn);
+      if (!flips) return false;
+
+      if (saveUndo) {
+        game.history.push({
+          board: new Int8Array(game.board),
+          turn: game.turn,
+          lastMove: game.lastMove,
+          moveLogLen: game.moveLog.length
+        });
+      }
+
+      game.board[moveIdx] = game.turn;
+      for (let i = 0; i < flips.length; i++) game.board[flips[i]] = game.turn;
+
+      game.lastMove = moveIdx;
+      game.lastFlips = new Set(flips);
+      game.hintMove = -1;
+      game.moveLog.push({ player: game.turn, move: moveIdx, pass: false });
+
+      sfx.place();
+      if (flips.length >= 2) setTimeout(sfx.flip, 60);
+
+      advanceTurn();
+      return true;
+    }
+
+    function advanceTurn() {
+      const nextPlayer = -game.turn;
+      const nextMoves = getLegalMoves(game.board, nextPlayer);
+
+      if (nextMoves.length > 0) {
+        game.turn = nextPlayer;
+        el.boardStatusMsg.textContent = isHumanTurn()
+          ? `Tersedia ${nextMoves.length} langkah legal untuk ${game.turn === BLACK ? 'Hitam' : 'Putih'}.`
+          : (game.mode === 'pvp-online'
+              ? `Menunggu langkah ${game.turn === BLACK ? 'Hitam' : 'Putih'} (Lawan Online)...`
+              : `Giliran ${game.turn === BLACK ? 'Hitam' : 'Putih'} (AI).`);
+      } else {
+        const curMoves = getLegalMoves(game.board, game.turn);
+        if (curMoves.length > 0) {
+          // Opponent must pass
+          game.moveLog.push({ player: nextPlayer, move: -1, pass: true });
+          el.boardStatusMsg.textContent = `${nextPlayer === BLACK ? 'Hitam' : 'Putih'} tidak punya langkah (PASS). Giliran berlanjut.`;
+        } else {
+          // Neither player can move -> Game Over
+          endGame();
+          return;
+        }
+      }
+
+      refreshAll();
+      scheduleAIIfNeeded();
+    }
+
+    function endGame() {
+      game.finished = true;
+      game.aiThinking = false;
+      const { black, white } = countDiscs(game.board);
+
+      el.resultBanner.classList.add('visible');
+      el.resultBanner.classList.remove('lost', 'draw');
+
+      const humanColor = game.mode === 'hva-black' ? BLACK
+        : (game.mode === 'hva-white' ? WHITE
+        : (game.mode === 'pvp-online' ? ((window.PlayLabSDK && PlayLabSDK.role === 'guest') ? WHITE : BLACK) : 0));
+
+      if (black === white) {
+        el.resultBanner.classList.add('draw');
+        el.resultTitle.textContent = 'Permainan Seri!';
+        el.resultDesc.textContent = `Skor akhir imbang ${black} – ${white}.`;
+        if (window.PlayLabSDK && (game.mode === 'pvp-local' || game.mode === 'pvp-online')) {
+          PlayLabSDK.reportDirectWinner('draw', `Imbang ${black} – ${white}`);
+        }
+      } else {
+        const winner = black > white ? BLACK : WHITE;
+        const winLabel = winner === BLACK ? 'Hitam' : 'Putih';
+        const diff = Math.abs(black - white);
+
+        if (game.mode === 'pvp-local') {
+          const p1 = window.PlayLabSDK ? PlayLabSDK.p1Name : 'Pemain 1';
+          const p2 = window.PlayLabSDK ? PlayLabSDK.p2Name : 'Pemain 2';
+          const champ = winner === BLACK ? p1 : p2;
+          el.resultTitle.textContent = `${champ} (${winLabel}) Menang!`;
+          el.resultDesc.textContent = `Skor akhir ${black} (Hitam) – ${white} (Putih), selisih +${diff}.`;
+          sfx.win();
+          if (window.PlayLabSDK) PlayLabSDK.reportDirectWinner(winner === BLACK ? 'p1' : 'p2', `${black}–${white}`);
+        } else if (humanColor !== 0) {
+          if (winner === humanColor) {
+            el.resultTitle.textContent = game.mode === 'pvp-online' ? 'Anda Menang Mabar Online!' : 'Anda Mengalahkan AI!';
+            el.resultDesc.textContent = `${winLabel} menang ${Math.max(black, white)} – ${Math.min(black, white)} (selisih +${diff}).`;
+            sfx.win();
+          } else {
+            el.resultBanner.classList.add('lost');
+            el.resultTitle.textContent = game.mode === 'pvp-online' ? 'Lawan Memenangkan Laga' : 'AI Memenangkan Pertandingan';
+            el.resultDesc.textContent = `${winLabel} unggul ${Math.max(black, white)} – ${Math.min(black, white)} (selisih +${diff}).`;
+            sfx.lose();
+          }
+          if (window.PlayLabSDK && game.mode === 'pvp-online') {
+            PlayLabSDK.reportDirectWinner(winner === BLACK ? 'p1' : 'p2', `${black}–${white}`);
+          }
+        } else {
+          el.resultTitle.textContent = `${winLabel} Menang (AI vs AI)`;
+          el.resultDesc.textContent = `Skor akhir ${black} (Hitam) – ${white} (Putih).`;
+          sfx.win();
+        }
+      }
+
+      el.boardStatusMsg.textContent = 'Pertandingan selesai. Anda dapat menekan Mulai Baru untuk percobaan berikutnya.';
+      refreshAll();
+    }
+
+    function scheduleAIIfNeeded() {
+      if (game.finished) return;
+      const aiTurn = (game.mode === 'ava') ||
+        (game.mode === 'hva-black' && game.turn === WHITE) ||
+        (game.mode === 'hva-white' && game.turn === BLACK);
+
+      if (!aiTurn) return;
+
+      game.aiThinking = true;
+      refreshAll();
+
+      const delay = game.mode === 'ava' ? 320 : 120;
+      game.aiTimer = setTimeout(() => {
+        const res = runEngineSearch(game.board, game.turn, game.level);
+        game.aiThinking = false;
+        if (res) {
+          renderTelemetry(res);
+          executeMove(res.bestMove, false);
+        } else {
+          advanceTurn();
+        }
+      }, delay);
+    }
+
+    // ==============================
+    // UI EVENT LISTENERS
+    // ==============================
+    el.boardGrid.addEventListener('click', (e) => {
+      if (!isHumanTurn()) return;
+      const cell = e.target.closest('.cell.legal');
+      if (!cell) return;
+      game.lastSearchEval = null;
+      const idx = Number(cell.dataset.idx);
+      const ok = executeMove(idx, game.mode !== 'pvp-online');
+      if (ok && game.mode === 'pvp-online' && window.PlayLabSDK) {
+        PlayLabSDK.sendAction('reversi_move', { move: idx });
+      }
+      if (ok && window.PlayLabSDK && PlayLabSDK.isMultiplayer()) {
+        const c = countDiscs(game.board);
+        const myDiscs = (game.mode === 'pvp-online' && PlayLabSDK.role === 'guest') ? c.white : c.black;
+        PlayLabSDK.reportProgress({ score: myDiscs, progress: Math.round(((64 - c.empty) / 64) * 100), detail: `${c.black}–${c.white}` });
+      }
+    });
+
+    el.hintBtn.addEventListener('click', () => {
+      if (!isHumanTurn()) return;
+      const res = runEngineSearch(game.board, game.turn, game.level);
+      if (res) {
+        game.hintMove = res.bestMove;
+        renderTelemetry(res);
+        renderBoard();
+        el.boardStatusMsg.textContent = `Saran AI: mainkan ${coordName(res.bestMove)} (kedalaman ${res.depth}, ${res.nodes.toLocaleString('id-ID')} node).`;
+      }
+    });
+
+    el.undoBtn.addEventListener('click', () => {
+      if (game.history.length === 0 || game.aiThinking) return;
+      clearTimeout(game.aiTimer);
+      clearTT();
+      const snap = game.history.pop();
+      game.board = snap.board;
+      game.turn = snap.turn;
+      game.lastMove = snap.lastMove;
+      game.lastFlips = new Set();
+      game.hintMove = -1;
+      game.lastSearchEval = null;
+      game.finished = false;
+      game.moveLog = game.moveLog.slice(0, snap.moveLogLen);
+      el.resultBanner.classList.remove('visible', 'lost', 'draw');
+      refreshAll();
+    });
+
+    el.newGameBtn.addEventListener('click', initGame);
+    el.playAgainBtn.addEventListener('click', initGame);
+
+    el.modeSelect.addEventListener('change', () => {
+      game.mode = el.modeSelect.value;
+      initGame();
+    });
+
+    el.levelSelect.addEventListener('change', () => {
+      game.level = el.levelSelect.value;
+      updateRolesUI();
+    });
+
+    el.heatmapToggle.addEventListener('click', () => {
+      game.showHeatmap = !game.showHeatmap;
+      el.heatmapToggle.classList.toggle('active', game.showHeatmap);
+      renderBoard();
+    });
+
+    function syncSoundUI() {
+      el.soundIcon.innerHTML = soundEnabled
+        ? '<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/>'
+        : '<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/>';
+    }
+    syncSoundUI();
+
+    el.soundToggle.addEventListener('click', () => {
+      soundEnabled = !soundEnabled;
+      localStorage.setItem('reversi_sound', soundEnabled ? 'on' : 'off');
+      syncSoundUI();
+    });
+
+    function applyTheme(theme) {
+      document.documentElement.setAttribute('data-theme', theme);
+      localStorage.setItem('reversi_theme', theme);
+      el.themeIcon.innerHTML = theme === 'dark'
+        ? '<circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/>'
+        : '<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>';
+    }
+    applyTheme(localStorage.getItem('reversi_theme') || 'light');
+
+    el.themeToggle.addEventListener('click', () => {
+      const current = document.documentElement.getAttribute('data-theme');
+      applyTheme(current === 'dark' ? 'light' : 'dark');
+    });
+
+    // ==============================
+    // INTERACTIVE TUTORIAL
+    // ==============================
+    const tutorialModal = document.getElementById('tutorialModal');
+    const tutStepBadge = document.getElementById('tutStepBadge');
+    const tutModalTitle = document.getElementById('tutModalTitle');
+    const tutBody = document.getElementById('tutBody');
+    const tutDots = document.getElementById('tutDots');
+    const tutPrevBtn = document.getElementById('tutPrevBtn');
+    const tutNextBtn = document.getElementById('tutNextBtn');
+    const tutorialBtn = document.getElementById('tutorialBtn');
+    const closeTutorialBtn = document.getElementById('closeTutorialBtn');
+
+    let tutStep = 0;
+    let demoSolved = false;
+
+    const TUT_STEPS = [
+      {
+        title: '1. Tujuan & Papan Awal',
+        render: () => `
+          <p class="tut-lead">
+            <strong>Reversi (Othello)</strong> dimainkan di papan 8&times;8 antara <strong>Hitam</strong> (melangkah duluan) dan <strong>Putih</strong>.
+            Tujuan Anda adalah memiliki <strong>keping terbanyak</strong> saat permainan berakhir.
+          </p>
+          <div class="tut-visual-box">
+            <div class="mini-board cols-4">
+              <div class="mini-cell"></div>
+              <div class="mini-cell"><div class="legal-dot" style="width:12px;height:12px;"></div></div>
+              <div class="mini-cell"></div>
+              <div class="mini-cell"></div>
+
+              <div class="mini-cell"><div class="legal-dot" style="width:12px;height:12px;"></div></div>
+              <div class="mini-cell"><div class="disc white"></div></div>
+              <div class="mini-cell"><div class="disc black"></div></div>
+              <div class="mini-cell"></div>
+
+              <div class="mini-cell"></div>
+              <div class="mini-cell"><div class="disc black"></div></div>
+              <div class="mini-cell"><div class="disc white"></div></div>
+              <div class="mini-cell"><div class="legal-dot" style="width:12px;height:12px;"></div></div>
+
+              <div class="mini-cell"></div>
+              <div class="mini-cell"></div>
+              <div class="mini-cell"><div class="legal-dot" style="width:12px;height:12px;"></div></div>
+              <div class="mini-cell"></div>
+            </div>
+            <p class="tut-feedback">Titik putih menandakan kotak <strong>langkah legal</strong> yang bisa Anda klik.</p>
+          </div>
+          <div class="tut-list">
+            <div class="tut-point">
+              <span class="tut-dot" style="background:var(--primary);"></span>
+              <span>Anda hanya boleh menaruh keping di kotak yang bisa <strong>menjepit minimal 1 keping lawan</strong>.</span>
+            </div>
+            <div class="tut-point">
+              <span class="tut-dot" style="background:var(--amber);"></span>
+              <span>Jika suatu saat tidak ada langkah legal, giliran otomatis <strong>PASS</strong> ke lawan. Game selesai saat papan penuh atau keduanya tidak bisa melangkah.</span>
+            </div>
+          </div>
+        `
+      },
+      {
+        title: '2. Coba Langsung: Aturan Menjepit',
+        render: () => `
+          <p class="tut-lead">
+            Letakkan keping Anda di ujung barisan lawan agar keping lawan <strong>terjepit di antara dua keping Anda</strong> (bisa mendatar, tegak, atau diagonal). Semua keping yang terjepit langsung berubah jadi warna Anda!
+          </p>
+          <div class="tut-visual-box">
+            <div class="mini-board cols-5" id="tutDemoBoard">
+              <div class="mini-cell"><div class="disc black"></div></div>
+              <div class="mini-cell"><div class="disc ${demoSolved ? 'black flipped' : 'white'}"></div></div>
+              <div class="mini-cell"><div class="disc ${demoSolved ? 'black flipped' : 'white'}"></div></div>
+              <div class="mini-cell ${demoSolved ? '' : 'target'}" id="tutDemoTarget">
+                ${demoSolved ? '<div class="disc black placed"></div>' : '<div class="legal-dot" style="width:14px;height:14px;background:#facc15;"></div>'}
+              </div>
+              <div class="mini-cell"></div>
+            </div>
+            <p class="tut-feedback ${demoSolved ? 'success' : ''}" id="tutDemoMsg">
+              ${demoSolved
+                ? 'Mantap! Kedua keping Putih terjepit dan langsung berubah menjadi Hitam.'
+                : 'Coba klik kotak berkedip kuning di sebelah kanan untuk menjepit 2 keping Putih!'}
+            </p>
+            ${demoSolved ? '<button type="button" class="btn btn-ghost" id="tutDemoReset" style="height:30px;font-size:0.75rem;">Ulangi Demo</button>' : ''}
+          </div>
+          <p class="tut-lead" style="font-size:0.82rem;">
+            Satu langkah bisa menjepit beberapa arah sekaligus (misalnya mendatar + diagonal dalam sekali klik).
+          </p>
+        `
+      },
+      {
+        title: '3. Strategi Rahasia Mengalahkan AI',
+        render: () => `
+          <p class="tut-lead">
+            Kesalahan pemula adalah <strong>makan sebanyak mungkin keping di awal</strong>. Justru dalam Reversi, posisi dan mobilitas jauh lebih menentukan daripada jumlah keping di awal!
+          </p>
+          <div class="tut-visual-box">
+            <div class="mini-board cols-4">
+              <div class="mini-cell zone-good" title="Sudut: Terbaik">SUDUT</div>
+              <div class="mini-cell zone-bad" title="C-Square: Risiko tinggi">C</div>
+              <div class="mini-cell zone-ok">Tepi</div>
+              <div class="mini-cell zone-ok">Tepi</div>
+
+              <div class="mini-cell zone-bad" title="C-Square: Risiko tinggi">C</div>
+              <div class="mini-cell zone-bad" title="X-Square: Jebakan!">X</div>
+              <div class="mini-cell"></div>
+              <div class="mini-cell"></div>
+
+              <div class="mini-cell zone-ok">Tepi</div>
+              <div class="mini-cell"></div>
+              <div class="mini-cell"></div>
+              <div class="mini-cell"></div>
+
+              <div class="mini-cell zone-ok">Tepi</div>
+              <div class="mini-cell"></div>
+              <div class="mini-cell"></div>
+              <div class="mini-cell"></div>
+            </div>
+            <p class="tut-feedback">Peta zona sudut papan (a1, h1, a8, h8).</p>
+          </div>
+          <div class="tut-list">
+            <div class="tut-point">
+              <span class="tut-dot" style="background:var(--emerald);"></span>
+              <span><strong>Incar 4 Sudut:</strong> Keping di sudut tidak pernah bisa dijepit dan menjadi jangkar permanen.</span>
+            </div>
+            <div class="tut-point">
+              <span class="tut-dot" style="background:var(--rose);"></span>
+              <span><strong>Hindari Kotak X &amp; C:</strong> Jangan mengisi kotak merah di dekat sudut jika sudutnya masih kosong—itu memberi sudut gratis ke lawan!</span>
+            </div>
+            <div class="tut-point">
+              <span class="tut-dot" style="background:var(--primary);"></span>
+              <span><strong>Jaga Mobilitas:</strong> Sisakan opsi langkah sebanyak mungkin untuk Anda, dan buat lawan kehabisan pilihan.</span>
+            </div>
+          </div>
+        `
+      },
+      {
+        title: '4. Cara Memakai Fitur Lab AI',
+        render: () => `
+          <p class="tut-lead">
+            Karena ini adalah <strong>Lab Eksperimen Algoritma</strong>, Anda bisa mengintip langsung cara AI berpikir selama bermain:
+          </p>
+          <div class="tut-list">
+            <div class="tut-point">
+              <span class="tut-dot" style="background:var(--emerald);"></span>
+              <span><strong>Analisis Papan (Tombol Atas):</strong> Aktifkan untuk melihat skor evaluasi AI langsung di setiap kotak legal. Kotak berbingkai kuning adalah langkah terbaik versi mesin.</span>
+            </div>
+            <div class="tut-point">
+              <span class="tut-dot" style="background:var(--primary);"></span>
+              <span><strong>Saran AI &amp; Principal Variation (PV):</strong> Klik <em>Saran AI</em> jika bingung—AI akan menyorot langkah terbaik beserta prediksi urutan langkah beberapa giliran ke depan.</span>
+            </div>
+            <div class="tut-point">
+              <span class="tut-dot" style="background:var(--amber);"></span>
+              <span><strong>Mode AI vs AI &amp; Level:</strong> Coba mulai dari <em>Dasar (Depth 2)</em> untuk pemanasan, atau tonton <em>AI vs AI</em> di level <em>Grandmaster</em> untuk melihat Endgame Exact Solver beraksi!</span>
+            </div>
+          </div>
+        `
+      }
+    ];
+
+    function renderTutorialStep() {
+      const s = TUT_STEPS[tutStep];
+      tutStepBadge.textContent = `${tutStep + 1} / ${TUT_STEPS.length}`;
+      tutModalTitle.textContent = s.title;
+      tutBody.innerHTML = s.render();
+
+      tutDots.innerHTML = TUT_STEPS.map((_, i) =>
+        `<span class="tut-pip ${i === tutStep ? 'active' : ''}"></span>`
+      ).join('');
+
+      tutPrevBtn.style.visibility = tutStep === 0 ? 'hidden' : 'visible';
+      tutNextBtn.textContent = tutStep === TUT_STEPS.length - 1 ? 'Mulai Bermain' : 'Lanjut';
+
+      // Bind interactive mini-demo on Step 2
+      const demoTarget = document.getElementById('tutDemoTarget');
+      if (demoTarget && !demoSolved) {
+        demoTarget.addEventListener('click', () => {
+          demoSolved = true;
+          sfx.place();
+          setTimeout(sfx.flip, 60);
+          renderTutorialStep();
+        });
+      }
+      const demoReset = document.getElementById('tutDemoReset');
+      if (demoReset) {
+        demoReset.addEventListener('click', () => {
+          demoSolved = false;
+          renderTutorialStep();
+        });
+      }
+    }
+
+    function openTutorial(step = 0) {
+      tutStep = step;
+      demoSolved = false;
+      const chk = document.getElementById('tutHideCheck');
+      if (chk) chk.checked = localStorage.getItem('reversi_hide_tutorial') === '1';
+      renderTutorialStep();
+      tutorialModal.classList.add('open');
+    }
+
+    function closeTutorial() {
+      const chk = document.getElementById('tutHideCheck');
+      if (chk && chk.checked) localStorage.setItem('reversi_hide_tutorial', '1');
+      else localStorage.removeItem('reversi_hide_tutorial');
+      tutorialModal.classList.remove('open');
+    }
+
+    tutorialBtn.addEventListener('click', () => openTutorial(0));
+    closeTutorialBtn.addEventListener('click', closeTutorial);
+    tutorialModal.addEventListener('click', (e) => {
+      if (e.target === tutorialModal) closeTutorial();
+    });
+    tutPrevBtn.addEventListener('click', () => {
+      if (tutStep > 0) {
+        tutStep--;
+        renderTutorialStep();
+      }
+    });
+    tutNextBtn.addEventListener('click', () => {
+      if (tutStep < TUT_STEPS.length - 1) {
+        tutStep++;
+        renderTutorialStep();
+      } else {
+        closeTutorial();
+      }
+    });
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && tutorialModal.classList.contains('open')) {
+        closeTutorial();
+      }
+    });
+
+    // Boot & Studio Shell Bridge
+    const urlParams = new URLSearchParams(window.location.search);
+    if (urlParams.get('embed') === '1') {
+      document.documentElement.classList.add('is-embedded');
+      const parentTheme = urlParams.get('theme');
+      if (parentTheme === 'dark' || parentTheme === 'light') applyTheme(parentTheme);
+    }
+
+    window.addEventListener('message', (e) => {
+      if (e.data && e.data.type === 'SET_THEME') {
+        applyTheme(e.data.theme);
+      }
+    });
+
+    let reversiMatches = Number(localStorage.getItem('reversi_matches') || 0);
+    function notifyParentReversi() {
+      if (window.parent && window.parent !== window) {
+        window.parent.postMessage({
+          type: 'MODULE_STATS',
+          module: 'reversi-ai',
+          matches: reversiMatches
+        }, '*');
+      }
+    }
+
+    const _origEndGame = endGame;
+    endGame = function() {
+      _origEndGame();
+      reversiMatches++;
+      localStorage.setItem('reversi_matches', String(reversiMatches));
+      notifyParentReversi();
+    };
+
+    // Multiplayer SDK Sync
+    function applyMpMode() {
+      if (!window.PlayLabSDK) return;
+      if (PlayLabSDK.mode === 'local') {
+        game.mode = 'pvp-local';
+        el.modeSelect.value = 'pvp-local';
+      } else if (PlayLabSDK.mode === 'online') {
+        game.mode = 'pvp-online';
+        el.modeSelect.value = 'pvp-online';
+      }
+      initGame();
+    }
+
+    if (window.PlayLabSDK) {
+      PlayLabSDK.on('config', applyMpMode);
+      PlayLabSDK.on('rematch', () => initGame());
+      PlayLabSDK.on('action', (msg) => {
+        if (msg.action === 'reversi_move' && typeof msg.data?.move === 'number') {
+          executeMove(msg.data.move, false);
+        }
+      });
+    }
+
+    if (window.PlayLabSDK && PlayLabSDK.isMultiplayer()) {
+      applyMpMode();
+    } else {
+      initGame();
+    }
+    notifyParentReversi();
+    if (localStorage.getItem('reversi_hide_tutorial') !== '1') {
+      openTutorial(0);
+    }
+  </script>
+</body>
+</html>

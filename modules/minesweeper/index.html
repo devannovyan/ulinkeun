@@ -1,0 +1,453 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Minesweeper Tactical — Deduksi Logika Ranjau</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --font-sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      --font-mono: "JetBrains Mono", Consolas, monospace;
+      --bg: #f1f5f9;
+      --surface: #ffffff;
+      --surface-soft: #f8fafc;
+      --border: #e2e8f0;
+      --border-strong: #cbd5e1;
+      --text: #0f172a;
+      --text-secondary: #475569;
+      --text-muted: #64748b;
+      --primary: #0f766e;
+      --primary-hover: #115e59;
+      --primary-soft: #f0fdfa;
+      --primary-border: #99f6e4;
+      --rose: #e11d48;
+      --emerald: #059669;
+      --cell-hidden: #cbd5e1;
+      --cell-hidden-hover: #b8c5d6;
+      --cell-open: #f8fafc;
+      --radius-lg: 16px;
+      --radius-md: 12px;
+      --radius-sm: 8px;
+      --shadow-sm: 0 4px 12px rgba(15, 23, 42, 0.06);
+      --shadow-md: 0 14px 32px rgba(15, 23, 42, 0.14);
+    }
+
+    [data-theme="dark"] {
+      --bg: #0f1218;
+      --surface: #161b24;
+      --surface-soft: #1c222e;
+      --border: #273041;
+      --border-strong: #374359;
+      --text: #f1f5f9;
+      --text-secondary: #cbd5e1;
+      --text-muted: #94a3b8;
+      --primary: #14b8a6;
+      --primary-hover: #0d9488;
+      --primary-soft: rgba(20, 184, 166, 0.16);
+      --primary-border: rgba(20, 184, 166, 0.36);
+      --cell-hidden: #2c3547;
+      --cell-hidden-hover: #384359;
+      --cell-open: #181e29;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: var(--font-sans); background: var(--bg); color: var(--text); min-height: 100vh; transition: background-color 0.2s, color 0.2s; }
+    .top-trim { height: 4px; background: linear-gradient(90deg, #0f766e, #0ea5e9, #6366f1); }
+    html.is-embedded .top-trim, html.is-embedded #themeToggle { display: none !important; }
+
+    .app { max-width: 820px; margin: 0 auto; padding: clamp(14px, 3vw, 24px) clamp(12px, 3vw, 20px) 44px; display: flex; flex-direction: column; gap: 14px; }
+    .topbar { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+    .brand { display: flex; align-items: center; gap: 11px; }
+    .brand-logo {
+      width: 40px; height: 40px; border-radius: 10px; background: linear-gradient(135deg, #0f766e, #0284c7);
+      color: #fff; display: grid; place-items: center; box-shadow: 0 4px 12px rgba(15, 118, 110, 0.28);
+    }
+    .brand-title { font-size: 1.2rem; font-weight: 800; letter-spacing: -0.02em; }
+    .brand-sub { font-size: 0.78rem; color: var(--text-muted); }
+
+    .actions { display: flex; gap: 8px; align-items: center; }
+    .icon-btn {
+      height: 36px; padding: 0 11px; border-radius: var(--radius-sm); border: 1px solid var(--border);
+      background: var(--surface); color: var(--text-secondary); font-family: var(--font-sans); font-size: 0.8rem; font-weight: 600; cursor: pointer;
+    }
+    .icon-btn:hover { color: var(--text); border-color: var(--border-strong); background: var(--surface-soft); }
+
+    .toolbar {
+      background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-md);
+      padding: 10px 14px; display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+      box-shadow: var(--shadow-sm);
+    }
+    .seg { display: inline-flex; background: var(--surface-soft); border: 1px solid var(--border); padding: 3px; border-radius: 8px; gap: 3px; }
+    .seg button {
+      border: none; background: transparent; color: var(--text-secondary); height: 30px; padding: 0 10px; border-radius: 6px;
+      font-family: var(--font-sans); font-size: 0.78rem; font-weight: 600; cursor: pointer;
+    }
+    .seg button.active { background: var(--primary); color: #fff; }
+
+    .metrics { display: flex; align-items: center; gap: 10px; font-family: var(--font-mono); font-size: 0.84rem; font-weight: 700; }
+    .m-pill { padding: 5px 10px; border-radius: 7px; background: var(--surface-soft); border: 1px solid var(--border); }
+
+    .board-card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg);
+      padding: clamp(10px, 2.2vw, 18px); box-shadow: var(--shadow-sm);
+      display: flex; flex-direction: column; align-items: center; gap: 12px;
+    }
+
+    .board-scroll { width: 100%; overflow-x: auto; display: flex; justify-content: center; padding-bottom: 4px; }
+    .mine-grid {
+      display: grid;
+      gap: 3px;
+      background: var(--border);
+      padding: 5px;
+      border-radius: 10px;
+      user-select: none;
+    }
+
+    .m-cell {
+      width: var(--cell-sz, 34px);
+      height: var(--cell-sz, 34px);
+      border-radius: 6px;
+      background: var(--cell-hidden);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: var(--font-mono);
+      font-weight: 800;
+      font-size: calc(var(--cell-sz, 34px) * 0.48);
+      cursor: pointer;
+      transition: background-color 0.1s, transform 0.08s;
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.35);
+    }
+    .m-cell:hover:not(.open) { background: var(--cell-hidden-hover); }
+    .m-cell.open { background: var(--cell-open); box-shadow: none; cursor: default; }
+    .m-cell.flagged { background: #fef3c7; color: #d97706; }
+    [data-theme="dark"] .m-cell.flagged { background: rgba(245,158,11,0.22); color: #fbbf24; }
+    .m-cell.mine-hit { background: #e11d48; color: #fff; }
+    .m-cell.mine-show { background: rgba(225,29,72,0.16); color: #e11d48; }
+
+    .n1 { color: #2563eb; } .n2 { color: #059669; } .n3 { color: #e11d48; } .n4 { color: #7c3aed; }
+    .n5 { color: #b91c1c; } .n6 { color: #0891b2; } .n7 { color: #1e293b; } .n8 { color: #64748b; }
+
+    .status-bar {
+      width: 100%; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;
+      font-size: 0.82rem; color: var(--text-secondary);
+    }
+    .btn {
+      height: 36px; padding: 0 14px; border-radius: 8px; font-family: var(--font-sans); font-size: 0.8rem; font-weight: 700;
+      cursor: pointer; border: 1px solid transparent; display: inline-flex; align-items: center; gap: 6px;
+    }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-ghost { background: var(--surface-soft); color: var(--text-secondary); border-color: var(--border); }
+    .btn-flag-on { background: #f59e0b; color: #fff; }
+
+    /* Modal */
+    .modal-backdrop { position: fixed; inset: 0; background: rgba(15,23,42,0.58); backdrop-filter: blur(3px); display: none; align-items: center; justify-content: center; padding: 16px; z-index: 50; }
+    .modal-backdrop.open { display: flex; }
+    .modal-panel { width: 100%; max-width: 490px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); overflow: hidden; box-shadow: var(--shadow-md); }
+    .modal-head { display: flex; justify-content: space-between; align-items: center; padding: 14px 18px; border-bottom: 1px solid var(--border); background: var(--surface-soft); }
+    .modal-head h2 { font-size: 0.98rem; font-weight: 800; }
+    .modal-body { padding: 16px 18px; display: flex; flex-direction: column; gap: 10px; font-size: 0.85rem; color: var(--text-secondary); }
+    .modal-body strong { color: var(--text); }
+    .tut-point { display: flex; gap: 9px; padding: 9px 12px; border-radius: 8px; background: var(--surface-soft); border: 1px solid var(--border); font-size: 0.82rem; }
+    .tut-dot { width: 9px; height: 9px; border-radius: 50%; margin-top: 5px; flex-shrink: 0; }
+    .modal-foot { padding: 12px 18px; border-top: 1px solid var(--border); background: var(--surface-soft); display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .optout { display: inline-flex; align-items: center; gap: 6px; font-size: 0.75rem; color: var(--text-muted); cursor: pointer; }
+
+    @media (max-width: 600px) { .brand-sub { display: none; } }
+  </style>
+</head>
+<body>
+  <div class="top-trim"></div>
+  <main class="app">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-logo">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="5"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></svg>
+        </div>
+        <div>
+          <h1 class="brand-title">Minesweeper Tactical</h1>
+          <p class="brand-sub">Deduksi posisi ranjau tersembunyi menggunakan petunjuk angka.</p>
+        </div>
+      </div>
+      <div class="actions">
+        <button id="guideBtn" class="icon-btn" type="button">Cara Main</button>
+        <button id="themeToggle" class="icon-btn" type="button">Tema</button>
+      </div>
+    </header>
+
+    <section class="toolbar">
+      <div class="seg" id="diffSeg">
+        <button type="button" class="active" data-diff="easy">9&times;9 (10)</button>
+        <button type="button" data-diff="medium">12&times;12 (22)</button>
+        <button type="button" data-diff="hard">15&times;15 (38)</button>
+      </div>
+      <div class="metrics">
+        <span class="m-pill">Ranjau: <span id="mineRem">10</span></span>
+        <span class="m-pill">Waktu: <span id="timerVal">0s</span></span>
+      </div>
+    </section>
+
+    <section class="board-card">
+      <div class="status-bar">
+        <span id="statusText">Klik kotak mana saja untuk memulai — klik pertama dijamin aman.</span>
+        <div style="display:flex;gap:8px;">
+          <button id="flagModeBtn" class="btn btn-ghost" type="button">Mode Bendera: OFF</button>
+          <button id="restartBtn" class="btn btn-primary" type="button">Ulangi</button>
+        </div>
+      </div>
+
+      <div class="board-scroll">
+        <div class="mine-grid" id="mineGrid"></div>
+      </div>
+    </section>
+  </main>
+
+  <div class="modal-backdrop" id="guideModal" role="dialog" aria-modal="true">
+    <div class="modal-panel">
+      <div class="modal-head">
+        <h2>Panduan Minesweeper Tactical</h2>
+        <button type="button" class="icon-btn" id="closeGuideBtn">&times;</button>
+      </div>
+      <div class="modal-body">
+        <p><strong>Minesweeper Tactical</strong> melatih penalaran deduksi logika. Buka semua kotak aman tanpa menyentuh satu pun ranjau tersembunyi.</p>
+        <div class="tut-point"><span class="tut-dot" style="background:#2563eb;"></span><span><strong>Arti Angka (1–8):</strong> Angka menunjukkan jumlah tepat ranjau yang berada di 8 kotak tetangga sekitarnya.</span></div>
+        <div class="tut-point"><span class="tut-dot" style="background:#f59e0b;"></span><span><strong>Pasang Bendera:</strong> Klik kanan di PC (atau aktifkan tombol <em>Mode Bendera</em> di HP) untuk menandai kotak yang Anda yakini berisi ranjau.</span></div>
+        <div class="tut-point"><span class="tut-dot" style="background:#059669;"></span><span><strong>Aman di Awal:</strong> Klik pertama Anda dijamin aman dan otomatis membuka area kosong sekitarnya!</span></div>
+      </div>
+      <div class="modal-foot">
+        <label class="optout"><input type="checkbox" id="hideGuideChk" /><span>Jangan tampilkan otomatis</span></label>
+        <button type="button" class="btn btn-primary" id="startGuideBtn">Mulai Bermain</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="../../assets/module-mp.js"></script>
+  <script>
+    const CONFIGS = {
+      easy: { size: 9, mines: 10, cell: 36 },
+      medium: { size: 12, mines: 22, cell: 31 },
+      hard: { size: 15, mines: 38, cell: 26 }
+    };
+
+    let diff = 'easy';
+    let size = 9, mineTotal = 10;
+    let board = [];
+    let firstClick = true, gameOver = false, flagMode = false;
+    let timer = 0, timerId = null;
+    let wins = Number(localStorage.getItem('mine_wins') || 0);
+
+    const el = {
+      diffSeg: document.getElementById('diffSeg'),
+      mineRem: document.getElementById('mineRem'),
+      timerVal: document.getElementById('timerVal'),
+      statusText: document.getElementById('statusText'),
+      flagModeBtn: document.getElementById('flagModeBtn'),
+      restartBtn: document.getElementById('restartBtn'),
+      mineGrid: document.getElementById('mineGrid'),
+      guideModal: document.getElementById('guideModal'),
+      guideBtn: document.getElementById('guideBtn'),
+      closeGuideBtn: document.getElementById('closeGuideBtn'),
+      startGuideBtn: document.getElementById('startGuideBtn'),
+      hideGuideChk: document.getElementById('hideGuideChk'),
+      themeToggle: document.getElementById('themeToggle')
+    };
+
+    function initGame() {
+      clearInterval(timerId);
+      const cfg = CONFIGS[diff];
+      size = cfg.size; mineTotal = cfg.mines;
+      firstClick = true; gameOver = false; timer = 0;
+      board = Array.from({ length: size }, () => Array.from({ length: size }, () => ({ mine: false, open: false, flag: false, adj: 0 })));
+      el.timerVal.textContent = '0s';
+      el.statusText.textContent = 'Klik kotak mana saja untuk memulai — klik pertama dijamin aman.';
+      el.mineGrid.style.gridTemplateColumns = `repeat(${size}, 1fr)`;
+      const mobile = window.innerWidth <= 560;
+      el.mineGrid.style.setProperty('--cell-sz', `${mobile ? Math.max(21, cfg.cell - 6) : cfg.cell}px`);
+      render();
+    }
+
+    function placeMines(safeR, safeC) {
+      let placed = 0;
+      while (placed < mineTotal) {
+        const r = Math.floor(Math.random() * size);
+        const c = Math.floor(Math.random() * size);
+        if (board[r][c].mine || (Math.abs(r - safeR) <= 1 && Math.abs(c - safeC) <= 1)) continue;
+        board[r][c].mine = true;
+        placed++;
+      }
+      for (let r = 0; r < size; r++) {
+        for (let c = 0; c < size; c++) {
+          if (board[r][c].mine) continue;
+          let cnt = 0;
+          for (let dr = -1; dr <= 1; dr++)
+            for (let dc = -1; dc <= 1; dc++) {
+              const nr = r + dr, nc = c + dc;
+              if (nr >= 0 && nr < size && nc >= 0 && nc < size && board[nr][nc].mine) cnt++;
+            }
+          board[r][c].adj = cnt;
+        }
+      }
+    }
+
+    function reveal(r, c) {
+      if (r < 0 || r >= size || c < 0 || c >= size) return;
+      const cell = board[r][c];
+      if (cell.open || cell.flag) return;
+      cell.open = true;
+      if (cell.mine) {
+        gameOver = true;
+        clearInterval(timerId);
+        cell.hit = true;
+        for (let i = 0; i < size; i++) for (let j = 0; j < size; j++) if (board[i][j].mine) board[i][j].open = true;
+        el.statusText.textContent = 'Boom! Anda mengenai ranjau. Coba lagi!';
+        if (window.PlayLabSDK && PlayLabSDK.isMultiplayer()) {
+          PlayLabSDK.reportProgress({ score: 0, progress: 0, detail: `Kena ranjau (${timer}s)`, finished: true, won: false });
+        }
+        return;
+      }
+      if (cell.adj === 0) {
+        for (let dr = -1; dr <= 1; dr++)
+          for (let dc = -1; dc <= 1; dc++) if (dr || dc) reveal(r + dr, c + dc);
+      }
+    }
+
+    function checkWin() {
+      if (gameOver) return;
+      let unopened = 0;
+      for (let r = 0; r < size; r++) for (let c = 0; c < size; c++) if (!board[r][c].open) unopened++;
+      if (unopened === mineTotal) {
+        gameOver = true;
+        clearInterval(timerId);
+        wins++;
+        localStorage.setItem('mine_wins', String(wins));
+        el.statusText.textContent = `Menang! Semua ranjau berhasil diamankan dalam ${timer} detik.`;
+        notifyParent();
+        if (window.PlayLabSDK && PlayLabSDK.isMultiplayer()) {
+          const pts = Math.max(100, 1000 - timer * 5);
+          PlayLabSDK.reportProgress({ score: pts, progress: 100, detail: `Selesai ${timer}s (${pts} pts)`, finished: true, won: true });
+        }
+      } else if (window.PlayLabSDK && PlayLabSDK.isMultiplayer()) {
+        const safeTotal = size * size - mineTotal;
+        const opened = size * size - unopened;
+        PlayLabSDK.reportProgress({
+          score: opened * 10,
+          progress: Math.round((opened / Math.max(1, safeTotal)) * 100),
+          detail: `${opened}/${safeTotal} aman · ${timer}s`
+        });
+      }
+    }
+
+    function handleAction(r, c, isRightClick) {
+      if (gameOver) return;
+      const cell = board[r][c];
+      if (isRightClick || flagMode) {
+        if (!cell.open) cell.flag = !cell.flag;
+        render();
+        return;
+      }
+      if (cell.flag || cell.open) return;
+      if (firstClick) {
+        firstClick = false;
+        placeMines(r, c);
+        timerId = setInterval(() => { timer++; el.timerVal.textContent = `${timer}s`; }, 1000);
+      }
+      reveal(r, c);
+      checkWin();
+      render();
+    }
+
+    function render() {
+      let flags = 0;
+      el.mineGrid.innerHTML = '';
+      for (let r = 0; r < size; r++) {
+        for (let c = 0; c < size; c++) {
+          const cell = board[r][c];
+          if (cell.flag) flags++;
+          const d = document.createElement('div');
+          d.className = 'm-cell';
+          d.dataset.r = r; d.dataset.c = c;
+          if (cell.open) {
+            d.classList.add('open');
+            if (cell.mine) {
+              d.classList.add(cell.hit ? 'mine-hit' : 'mine-show');
+              d.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="12" r="6"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4" stroke="currentColor" stroke-width="2.5"/></svg>';
+            } else if (cell.adj > 0) {
+              d.classList.add(`n${cell.adj}`);
+              d.textContent = cell.adj;
+            }
+          } else if (cell.flag) {
+            d.classList.add('flagged');
+            d.innerHTML = '<svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><path d="M5 3v18h2v-7h10l-2-4 2-4H7V3H5z"/></svg>';
+          }
+          el.mineGrid.appendChild(d);
+        }
+      }
+      el.mineRem.textContent = Math.max(0, mineTotal - flags);
+    }
+
+    el.mineGrid.addEventListener('click', (e) => {
+      const cell = e.target.closest('.m-cell');
+      if (cell) handleAction(Number(cell.dataset.r), Number(cell.dataset.c), false);
+    });
+    el.mineGrid.addEventListener('contextmenu', (e) => {
+      e.preventDefault();
+      const cell = e.target.closest('.m-cell');
+      if (cell) handleAction(Number(cell.dataset.r), Number(cell.dataset.c), true);
+    });
+
+    el.flagModeBtn.addEventListener('click', () => {
+      flagMode = !flagMode;
+      el.flagModeBtn.textContent = `Mode Bendera: ${flagMode ? 'ON' : 'OFF'}`;
+      el.flagModeBtn.className = flagMode ? 'btn btn-flag-on' : 'btn btn-ghost';
+    });
+
+    el.diffSeg.addEventListener('click', (e) => {
+      const b = e.target.closest('button');
+      if (!b) return;
+      diff = b.dataset.diff;
+      el.diffSeg.querySelectorAll('button').forEach(x => x.classList.toggle('active', x === b));
+      if (window.PlayLabSDK) {
+      PlayLabSDK.on('rematch', initGame);
+      PlayLabSDK.on('config', initGame);
+    }
+
+    initGame();
+    });
+    el.restartBtn.addEventListener('click', initGame);
+
+    function openGuide() { el.hideGuideChk.checked = localStorage.getItem('mine_hide_guide') === '1'; el.guideModal.classList.add('open'); }
+    function closeGuide() {
+      if (el.hideGuideChk.checked) localStorage.setItem('mine_hide_guide', '1'); else localStorage.removeItem('mine_hide_guide');
+      el.guideModal.classList.remove('open');
+    }
+    el.guideBtn.addEventListener('click', openGuide);
+    el.closeGuideBtn.addEventListener('click', closeGuide);
+    el.startGuideBtn.addEventListener('click', closeGuide);
+    el.guideModal.addEventListener('click', (e) => { if (e.target === el.guideModal) closeGuide(); });
+
+    function applyTheme(t) { document.documentElement.setAttribute('data-theme', t); localStorage.setItem('mine_theme', t); }
+    applyTheme(localStorage.getItem('mine_theme') || 'light');
+    el.themeToggle.addEventListener('click', () => applyTheme(document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark'));
+
+    const params = new URLSearchParams(location.search);
+    if (params.get('embed') === '1') {
+      document.documentElement.classList.add('is-embedded');
+      if (params.get('theme')) applyTheme(params.get('theme'));
+    }
+    window.addEventListener('message', (e) => { if (e.data?.type === 'SET_THEME') applyTheme(e.data.theme); });
+    function notifyParent() { if (window.parent !== window) window.parent.postMessage({ type: 'MODULE_STATS', module: 'minesweeper', wins }, '*'); }
+
+    if (window.PlayLabSDK) {
+      PlayLabSDK.on('rematch', initGame);
+      PlayLabSDK.on('config', initGame);
+    }
+
+    initGame();
+    notifyParent();
+    if (localStorage.getItem('mine_hide_guide') !== '1') openGuide();
+  </script>
+</body>
+</html>

@@ -1,0 +1,452 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Snake Arena — Arkade Ular Klasik Modern</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --font-sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      --font-mono: "JetBrains Mono", Consolas, monospace;
+      --bg: #f1f5f9;
+      --surface: #ffffff;
+      --surface-soft: #f8fafc;
+      --border: #e2e8f0;
+      --border-strong: #cbd5e1;
+      --text: #0f172a;
+      --text-secondary: #475569;
+      --text-muted: #64748b;
+      --primary: #16a34a;
+      --primary-hover: #15803d;
+      --radius-lg: 16px;
+      --radius-md: 12px;
+      --radius-sm: 8px;
+      --shadow-sm: 0 4px 12px rgba(15, 23, 42, 0.06);
+      --shadow-md: 0 14px 32px rgba(15, 23, 42, 0.14);
+    }
+
+    [data-theme="dark"] {
+      --bg: #0f1218;
+      --surface: #161b24;
+      --surface-soft: #1c222e;
+      --border: #273041;
+      --border-strong: #374359;
+      --text: #f1f5f9;
+      --text-secondary: #cbd5e1;
+      --text-muted: #94a3b8;
+      --primary: #22c55e;
+      --primary-hover: #16a34a;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: var(--font-sans); background: var(--bg); color: var(--text); min-height: 100vh; transition: background-color 0.2s, color 0.2s; }
+    .top-trim { height: 4px; background: linear-gradient(90deg, #16a34a, #10b981, #eab308); }
+    html.is-embedded .top-trim, html.is-embedded #themeToggle { display: none !important; }
+
+    .app { max-width: 720px; margin: 0 auto; padding: clamp(14px, 3vw, 24px) clamp(12px, 3vw, 20px) 44px; display: flex; flex-direction: column; gap: 14px; }
+    .topbar { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+    .brand { display: flex; align-items: center; gap: 11px; }
+    .brand-logo { width: 40px; height: 40px; border-radius: 10px; background: linear-gradient(135deg, #16a34a, #0d9488); color: #fff; display: grid; place-items: center; box-shadow: 0 4px 12px rgba(22, 163, 74, 0.28); }
+    .brand-title { font-size: 1.2rem; font-weight: 800; }
+    .brand-sub { font-size: 0.78rem; color: var(--text-muted); }
+
+    .actions { display: flex; gap: 8px; }
+    .icon-btn { height: 36px; padding: 0 11px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface); color: var(--text-secondary); font-family: var(--font-sans); font-size: 0.8rem; font-weight: 600; cursor: pointer; }
+    .icon-btn:hover { color: var(--text); border-color: var(--border-strong); background: var(--surface-soft); }
+
+    .toolbar { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-md); padding: 10px 14px; display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; box-shadow: var(--shadow-sm); }
+    .select-in { height: 34px; padding: 0 10px; border-radius: 7px; border: 1px solid var(--border); background: var(--surface-soft); color: var(--text); font-family: var(--font-sans); font-size: 0.8rem; font-weight: 600; }
+    .stats-row { display: flex; gap: 10px; font-family: var(--font-mono); font-size: 0.85rem; font-weight: 700; }
+    .stat-p { padding: 5px 10px; border-radius: 7px; background: var(--surface-soft); border: 1px solid var(--border); }
+
+    .arena-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: clamp(12px, 2.5vw, 18px); box-shadow: var(--shadow-sm); display: flex; flex-direction: column; align-items: center; gap: 12px; }
+    .canvas-wrap { position: relative; width: 100%; max-width: 460px; aspect-ratio: 1 / 1; border-radius: 12px; overflow: hidden; border: 2px solid #1e293b; background: #141c27; touch-action: none; }
+    canvas { width: 100%; height: 100%; display: block; }
+
+    .canvas-ov { position: absolute; inset: 0; background: rgba(15,23,42,0.75); backdrop-filter: blur(3px); display: flex; align-items: center; justify-content: center; padding: 20px; }
+    .canvas-ov.hidden { display: none; }
+    .ov-box { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 18px; text-align: center; max-width: 290px; width: 100%; display: flex; flex-direction: column; gap: 10px; }
+    .ov-box h2 { font-size: 1.1rem; font-weight: 800; }
+    .ov-box p { font-size: 0.82rem; color: var(--text-secondary); }
+
+    .btn { height: 38px; padding: 0 16px; border-radius: 8px; font-family: var(--font-sans); font-size: 0.82rem; font-weight: 700; cursor: pointer; border: 1px solid transparent; }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-primary:hover { background: var(--primary-hover); }
+
+    .dpad { display: none; grid-template-columns: repeat(3, 56px); gap: 6px; }
+    .dpad button { height: 46px; border-radius: 10px; border: 1px solid var(--border); background: var(--surface-soft); color: var(--text); font-weight: 800; font-size: 1rem; cursor: pointer; }
+    .hint { font-size: 0.78rem; color: var(--text-muted); text-align: center; }
+
+    .modal-backdrop { position: fixed; inset: 0; background: rgba(15,23,42,0.58); backdrop-filter: blur(3px); display: none; align-items: center; justify-content: center; padding: 16px; z-index: 50; }
+    .modal-backdrop.open { display: flex; }
+    .modal-panel { width: 100%; max-width: 480px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); overflow: hidden; box-shadow: var(--shadow-md); }
+    .modal-head { display: flex; justify-content: space-between; align-items: center; padding: 14px 18px; border-bottom: 1px solid var(--border); background: var(--surface-soft); }
+    .modal-head h2 { font-size: 0.98rem; font-weight: 800; }
+    .modal-body { padding: 16px 18px; display: flex; flex-direction: column; gap: 10px; font-size: 0.85rem; color: var(--text-secondary); }
+    .modal-body strong { color: var(--text); }
+    .tut-point { display: flex; gap: 9px; padding: 9px 12px; border-radius: 8px; background: var(--surface-soft); border: 1px solid var(--border); font-size: 0.82rem; }
+    .tut-dot { width: 9px; height: 9px; border-radius: 50%; margin-top: 5px; flex-shrink: 0; }
+    .modal-foot { padding: 12px 18px; border-top: 1px solid var(--border); background: var(--surface-soft); display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
+    .optout { display: inline-flex; align-items: center; gap: 6px; font-size: 0.75rem; color: var(--text-muted); cursor: pointer; }
+
+    @media (max-width: 600px) { .brand-sub { display: none; } .dpad { display: grid; } }
+  </style>
+</head>
+<body>
+  <div class="top-trim"></div>
+  <main class="app">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-logo">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 17c0-3 3-3 3-6s3-3 3-6 4-2 6 0 4 4 4 7-3 5-6 5H4z"/><circle cx="17" cy="9" r="1" fill="currentColor"/></svg>
+        </div>
+        <div>
+          <h1 class="brand-title">Snake Arena</h1>
+          <p class="brand-sub">Kendalikan ular, kumpulkan buah &amp; bintang bonus, hindari tabrakan.</p>
+        </div>
+      </div>
+      <div class="actions">
+        <button id="guideBtn" class="icon-btn" type="button">Cara Main</button>
+        <button id="themeToggle" class="icon-btn" type="button">Tema</button>
+      </div>
+    </header>
+
+    <section class="toolbar">
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <select id="playersSel" class="select-in">
+          <option value="1" selected>1 Pemain</option>
+          <option value="2">2 Pemain Lokal (WASD vs Panah)</option>
+        </select>
+        <select id="speedSel" class="select-in">
+          <option value="145">Santai</option>
+          <option value="105" selected>Normal</option>
+          <option value="72">Cepat</option>
+        </select>
+        <select id="wallSel" class="select-in">
+          <option value="solid" selected>Dinding Solid</option>
+          <option value="wrap">Tembus Dinding</option>
+        </select>
+      </div>
+      <div class="stats-row">
+        <span class="stat-p">Skor: <span id="scoreVal">0</span></span>
+        <span class="stat-p">Rekor: <span id="bestVal">0</span></span>
+      </div>
+    </section>
+
+    <section class="arena-card">
+      <div class="canvas-wrap" id="canvasWrap">
+        <canvas id="gameCanvas" width="440" height="440"></canvas>
+        <div class="canvas-ov" id="canvasOv">
+          <div class="ov-box">
+            <h2 id="ovTitle">Siap Bermain?</h2>
+            <p id="ovDesc">Kumpulkan apel merah (+10) dan buah emas bonus (+35) sebelum waktunya habis!</p>
+            <button id="startBtn" class="btn btn-primary" type="button">Mulai Arena</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="dpad">
+        <span></span><button type="button" data-dir="U">&uarr;</button><span></span>
+        <button type="button" data-dir="L">&larr;</button><button type="button" data-dir="D">&darr;</button><button type="button" data-dir="R">&rarr;</button>
+      </div>
+      <p class="hint" id="hintText">Kontrol: Panah / WASD di PC, atau swipe / tombol arah di HP. Tekan Spasi untuk jeda.</p>
+    </section>
+  </main>
+
+  <div class="modal-backdrop" id="guideModal" role="dialog" aria-modal="true">
+    <div class="modal-panel">
+      <div class="modal-head">
+        <h2>Panduan Snake Arena</h2>
+        <button type="button" class="icon-btn" id="closeGuideBtn">&times;</button>
+      </div>
+      <div class="modal-body">
+        <p><strong>Snake Arena</strong> adalah game arkade refleks cepat. Arahkan ular memakan buah untuk tumbuh panjang dan mencetak skor setinggi mungkin.</p>
+        <div class="tut-point"><span class="tut-dot" style="background:#ef4444;"></span><span><strong>Apel Merah (+10):</strong> Menambah panjang ular dan skor.</span></div>
+        <div class="tut-point"><span class="tut-dot" style="background:#f59e0b;"></span><span><strong>Buah Emas Bonus (+35):</strong> Muncul berkala selama beberapa detik — kejar sebelum menghilang!</span></div>
+        <div class="tut-point"><span class="tut-dot" style="background:#22c55e;"></span><span><strong>Mode Dinding:</strong> Pilih <em>Dinding Solid</em> untuk tantangan klasik atau <em>Tembus Dinding</em> untuk gameplay lebih bebas.</span></div>
+      </div>
+      <div class="modal-foot">
+        <label class="optout"><input type="checkbox" id="hideGuideChk" /><span>Jangan tampilkan otomatis</span></label>
+        <button type="button" class="btn btn-primary" id="startGuideBtn">Mulai Bermain</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="../../assets/module-mp.js"></script>
+  <script>
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+    const CELLS = 20;
+    const STEP_PX = canvas.width / CELLS;
+
+    let snake = [], dir = 'R', nextDir = 'R';
+    let snake2 = [], dir2 = 'L', nextDir2 = 'L', score2 = 0;
+    let twoPlayer = false;
+    let food = null, bonus = null;
+    let score = 0, best = Number(localStorage.getItem('snake_best') || 0);
+    let running = false, paused = false, loopId = null;
+
+    const el = {
+      playersSel: document.getElementById('playersSel'),
+      hintText: document.getElementById('hintText'),
+      scoreVal: document.getElementById('scoreVal'),
+      bestVal: document.getElementById('bestVal'),
+      speedSel: document.getElementById('speedSel'),
+      wallSel: document.getElementById('wallSel'),
+      canvasWrap: document.getElementById('canvasWrap'),
+      canvasOv: document.getElementById('canvasOv'),
+      ovTitle: document.getElementById('ovTitle'),
+      ovDesc: document.getElementById('ovDesc'),
+      startBtn: document.getElementById('startBtn'),
+      guideModal: document.getElementById('guideModal'),
+      guideBtn: document.getElementById('guideBtn'),
+      closeGuideBtn: document.getElementById('closeGuideBtn'),
+      startGuideBtn: document.getElementById('startGuideBtn'),
+      hideGuideChk: document.getElementById('hideGuideChk'),
+      themeToggle: document.getElementById('themeToggle')
+    };
+    el.bestVal.textContent = best;
+
+    function spawnItem(exclude = []) {
+      const busy = new Set([...snake.map(s => `${s.x},${s.y}`), ...(twoPlayer ? snake2.map(s => `${s.x},${s.y}`) : []), ...exclude.map(s => `${s.x},${s.y}`)]);
+      const free = [];
+      for (let x = 0; x < CELLS; x++) for (let y = 0; y < CELLS; y++) if (!busy.has(`${x},${y}`)) free.push({ x, y });
+      return free.length ? free[Math.floor(Math.random() * free.length)] : null;
+    }
+
+    function startGame() {
+      clearInterval(loopId);
+      twoPlayer = el.playersSel.value === '2';
+      snake = [{ x: 5, y: 10 }, { x: 4, y: 10 }, { x: 3, y: 10 }];
+      dir = 'R'; nextDir = 'R'; score = 0;
+      snake2 = twoPlayer ? [{ x: 14, y: 10 }, { x: 15, y: 10 }, { x: 16, y: 10 }] : [];
+      dir2 = 'L'; nextDir2 = 'L'; score2 = 0;
+      bonus = null;
+      food = spawnItem();
+      running = true; paused = false;
+      el.scoreVal.textContent = twoPlayer ? '0 - 0' : '0';
+      el.hintText.textContent = twoPlayer
+        ? 'Duel 2P: Pemain 1 (Hijau) pakai WASD · Pemain 2 (Biru) pakai Tombol Panah!'
+        : 'Kontrol: Panah / WASD di PC, atau swipe / tombol arah di HP. Tekan Spasi untuk jeda.';
+      el.canvasOv.classList.add('hidden');
+      loopId = setInterval(tick, Number(el.speedSel.value));
+      draw();
+    }
+
+    function setDirection(d, isP2 = false) {
+      const opp = { U: 'D', D: 'U', L: 'R', R: 'L' };
+      if (isP2) { if (opp[dir2] !== d) nextDir2 = d; }
+      else { if (opp[dir] !== d) nextDir = d; }
+    }
+
+    function stepSnake(body, d) {
+      const h = { ...body[0] };
+      if (d === 'U') h.y--; else if (d === 'D') h.y++; else if (d === 'L') h.x--; else h.x++;
+      if (el.wallSel.value === 'wrap') {
+        h.x = (h.x + CELLS) % CELLS; h.y = (h.y + CELLS) % CELLS;
+      } else if (h.x < 0 || h.x >= CELLS || h.y < 0 || h.y >= CELLS) {
+        return null;
+      }
+      return h;
+    }
+
+    function tick() {
+      if (!running || paused) return;
+      dir = nextDir;
+      const head = stepSnake(snake, dir);
+
+      if (!twoPlayer) {
+        if (!head || snake.some((seg, i) => i < snake.length - 1 && seg.x === head.x && seg.y === head.y)) {
+          return endGame();
+        }
+        snake.unshift(head);
+        if (food && head.x === food.x && head.y === food.y) {
+          score += 10; food = spawnItem(bonus ? [bonus] : []);
+          if (!bonus && score % 50 === 0) bonus = { ...spawnItem([food]), ttl: 45 };
+        } else if (bonus && head.x === bonus.x && head.y === bonus.y) {
+          score += 35; bonus = null;
+        } else snake.pop();
+
+        if (bonus) { bonus.ttl--; if (bonus.ttl <= 0) bonus = null; }
+        el.scoreVal.textContent = score;
+        if (score > best) { best = score; el.bestVal.textContent = best; localStorage.setItem('snake_best', String(best)); notifyParent(); }
+        if (window.PlayLabSDK && PlayLabSDK.isMultiplayer()) {
+          PlayLabSDK.reportProgress({ score, progress: Math.min(100, score), detail: `Skor ${score} · Pjg ${snake.length}` });
+        }
+        draw();
+        return;
+      }
+
+      // 2-Player Simultaneous Arena!
+      dir2 = nextDir2;
+      const head2 = stepSnake(snake2, dir2);
+      const p1Dead = !head
+        || snake.some((s, i) => i < snake.length - 1 && s.x === head.x && s.y === head.y)
+        || snake2.some(s => s.x === head.x && s.y === head.y);
+      const p2Dead = !head2
+        || snake2.some((s, i) => i < snake2.length - 1 && s.x === head2.x && s.y === head2.y)
+        || snake.some(s => s.x === head2.x && s.y === head2.y);
+      const headOn = head && head2 && head.x === head2.x && head.y === head2.y;
+
+      if (headOn || (p1Dead && p2Dead)) return end2P('draw');
+      if (p1Dead) return end2P('p2');
+      if (p2Dead) return end2P('p1');
+
+      snake.unshift(head);
+      if (food && head.x === food.x && head.y === food.y) { score += 10; food = spawnItem(); }
+      else snake.pop();
+
+      snake2.unshift(head2);
+      if (food && head2.x === food.x && head2.y === food.y) { score2 += 10; food = spawnItem(); }
+      else snake2.pop();
+
+      el.scoreVal.textContent = `${score} - ${score2}`;
+      draw();
+    }
+
+    function end2P(winner) {
+      running = false; clearInterval(loopId);
+      const p1 = window.PlayLabSDK ? PlayLabSDK.p1Name : 'Pemain 1';
+      const p2 = window.PlayLabSDK ? PlayLabSDK.p2Name : 'Pemain 2';
+      el.ovTitle.textContent = winner === 'draw' ? 'Tabrakan Seri!' : `${winner === 'p1' ? p1 : p2} Menang!`;
+      el.ovDesc.textContent = `${p1} (Hijau): ${score} · ${p2} (Biru): ${score2}`;
+      el.startBtn.textContent = 'Duel Lagi';
+      el.canvasOv.classList.remove('hidden');
+      if (window.PlayLabSDK) PlayLabSDK.reportDirectWinner(winner, `${score} – ${score2}`);
+    }
+
+    function endGame() {
+      running = false;
+      clearInterval(loopId);
+      el.ovTitle.textContent = 'Tabrakan!';
+      el.ovDesc.textContent = `Skor akhir: ${score} (Panjang ular: ${snake.length}).`;
+      el.startBtn.textContent = 'Main Lagi';
+      el.canvasOv.classList.remove('hidden');
+      notifyParent();
+      if (window.PlayLabSDK && PlayLabSDK.isMultiplayer()) {
+        PlayLabSDK.reportProgress({ score, progress: 100, detail: `Skor ${score}`, finished: true });
+      }
+    }
+
+    function draw() {
+      ctx.fillStyle = '#141c27';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      ctx.strokeStyle = 'rgba(255,255,255,0.04)';
+      ctx.lineWidth = 1;
+      for (let i = 1; i < CELLS; i++) {
+        ctx.beginPath(); ctx.moveTo(i * STEP_PX, 0); ctx.lineTo(i * STEP_PX, canvas.height); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(0, i * STEP_PX); ctx.lineTo(canvas.width, i * STEP_PX); ctx.stroke();
+      }
+
+      if (food) {
+        ctx.fillStyle = '#ef4444';
+        ctx.beginPath();
+        ctx.arc((food.x + 0.5) * STEP_PX, (food.y + 0.5) * STEP_PX, STEP_PX * 0.36, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      if (bonus) {
+        ctx.fillStyle = '#facc15';
+        ctx.beginPath();
+        ctx.arc((bonus.x + 0.5) * STEP_PX, (bonus.y + 0.5) * STEP_PX, STEP_PX * 0.4, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      snake.forEach((seg, idx) => {
+        const pad = idx === 0 ? 1.5 : 2.5;
+        ctx.fillStyle = idx === 0 ? '#4ade80' : (idx % 2 === 0 ? '#22c55e' : '#16a34a');
+        ctx.beginPath();
+        ctx.roundRect(seg.x * STEP_PX + pad, seg.y * STEP_PX + pad, STEP_PX - pad * 2, STEP_PX - pad * 2, idx === 0 ? 7 : 5);
+        ctx.fill();
+      });
+
+      if (twoPlayer) {
+        snake2.forEach((seg, idx) => {
+          const pad = idx === 0 ? 1.5 : 2.5;
+          ctx.fillStyle = idx === 0 ? '#60a5fa' : (idx % 2 === 0 ? '#3b82f6' : '#2563eb');
+          ctx.beginPath();
+          ctx.roundRect(seg.x * STEP_PX + pad, seg.y * STEP_PX + pad, STEP_PX - pad * 2, STEP_PX - pad * 2, idx === 0 ? 7 : 5);
+          ctx.fill();
+        });
+      }
+    }
+
+    document.addEventListener('keydown', (e) => {
+      if (el.guideModal.classList.contains('open')) return;
+      const wasd = { w: 'U', W: 'U', s: 'D', S: 'D', a: 'L', A: 'L', d: 'R', D: 'R' };
+      const arrows = { ArrowUp: 'U', ArrowDown: 'D', ArrowLeft: 'L', ArrowRight: 'R' };
+      if (twoPlayer) {
+        if (wasd[e.key]) { e.preventDefault(); setDirection(wasd[e.key], false); }
+        else if (arrows[e.key]) { e.preventDefault(); setDirection(arrows[e.key], true); }
+      } else {
+        const d = wasd[e.key] || arrows[e.key];
+        if (d) { e.preventDefault(); setDirection(d, false); }
+      }
+      if (e.key === ' ' && running) { e.preventDefault(); paused = !paused; }
+    });
+
+    el.playersSel.addEventListener('change', () => {
+      twoPlayer = el.playersSel.value === '2';
+      if (running) startGame();
+    });
+
+    if (window.PlayLabSDK) {
+      function syncMpSnake() {
+        const isDirect2P = PlayLabSDK.mode === 'local' && PlayLabSDK.playerCount === 2;
+        el.playersSel.value = isDirect2P ? '2' : '1';
+        twoPlayer = isDirect2P;
+        el.ovTitle.textContent = isDirect2P
+          ? 'Duel 2 Ular Siap!'
+          : (PlayLabSDK.isMultiplayer() ? `Turnamen Snake (${PlayLabSDK.playerCount} Pemain)` : 'Siap Bermain?');
+        el.ovDesc.textContent = isDirect2P
+          ? `${PlayLabSDK.p1Name} (Hijau): WASD · ${PlayLabSDK.p2Name} (Biru): Tombol Panah`
+          : 'Kumpulkan skor setinggi mungkin untuk memuncaki klasemen mabar!';
+      }
+      PlayLabSDK.on('config', syncMpSnake);
+      PlayLabSDK.on('rematch', startGame);
+      if (PlayLabSDK.isMultiplayer()) syncMpSnake();
+    }
+
+    let sx = 0, sy = 0;
+    el.canvasWrap.addEventListener('pointerdown', (e) => { sx = e.clientX; sy = e.clientY; });
+    el.canvasWrap.addEventListener('pointerup', (e) => {
+      const dx = e.clientX - sx, dy = e.clientY - sy;
+      if (Math.max(Math.abs(dx), Math.abs(dy)) < 24) return;
+      setDirection(Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'R' : 'L') : (dy > 0 ? 'D' : 'U'));
+    });
+
+    document.querySelectorAll('.dpad button').forEach(b => b.addEventListener('click', () => setDirection(b.dataset.dir)));
+    el.startBtn.addEventListener('click', startGame);
+
+    function openGuide() { el.hideGuideChk.checked = localStorage.getItem('snake_hide_guide') === '1'; el.guideModal.classList.add('open'); }
+    function closeGuide() {
+      if (el.hideGuideChk.checked) localStorage.setItem('snake_hide_guide', '1'); else localStorage.removeItem('snake_hide_guide');
+      el.guideModal.classList.remove('open');
+    }
+    el.guideBtn.addEventListener('click', openGuide);
+    el.closeGuideBtn.addEventListener('click', closeGuide);
+    el.startGuideBtn.addEventListener('click', closeGuide);
+    el.guideModal.addEventListener('click', (e) => { if (e.target === el.guideModal) closeGuide(); });
+
+    function applyTheme(t) { document.documentElement.setAttribute('data-theme', t); localStorage.setItem('snake_theme', t); }
+    applyTheme(localStorage.getItem('snake_theme') || 'light');
+    el.themeToggle.addEventListener('click', () => applyTheme(document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark'));
+
+    const params = new URLSearchParams(location.search);
+    if (params.get('embed') === '1') {
+      document.documentElement.classList.add('is-embedded');
+      if (params.get('theme')) applyTheme(params.get('theme'));
+    }
+    window.addEventListener('message', (e) => { if (e.data?.type === 'SET_THEME') applyTheme(e.data.theme); });
+    function notifyParent() { if (window.parent !== window) window.parent.postMessage({ type: 'MODULE_STATS', module: 'snake-arena', best }, '*'); }
+
+    draw();
+    notifyParent();
+    if (localStorage.getItem('snake_hide_guide') !== '1') openGuide();
+  </script>
+</body>
+</html>

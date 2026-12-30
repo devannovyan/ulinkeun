@@ -1,0 +1,3328 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Balap Ketik — Platform Latihan & Balap Mengetik</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --font-sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      --font-mono: "JetBrains Mono", "SFMono-Regular", Consolas, Menlo, monospace;
+
+      --bg: #f2f4f7;
+      --surface: #ffffff;
+      --surface-soft: #f8fafc;
+      --surface-muted: #f1f5f9;
+      --border: #e2e8f0;
+      --border-strong: #cbd5e1;
+
+      --text: #0f172a;
+      --text-secondary: #475569;
+      --text-muted: #64748b;
+
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --primary-soft: #eff6ff;
+      --primary-border: #bfdbfe;
+
+      --emerald: #059669;
+      --emerald-soft: #ecfdf5;
+      --emerald-border: #a7f3d0;
+
+      --amber: #d97706;
+      --amber-soft: #fffbeb;
+      --amber-border: #fde68a;
+
+      --rose: #e11d48;
+      --rose-soft: #fff1f2;
+      --rose-border: #fecdd3;
+
+      --turf: #2b7a4b;
+      --turf-alt: #328754;
+      --kerb-red: #dc2626;
+      --kerb-white: #f8fafc;
+      --asphalt: #262b34;
+      --asphalt-alt: #2c323d;
+      --track-header: #1c2028;
+
+      --vehicle-accent: #e11d48;
+
+      --shadow-xs: 0 1px 2px rgba(15, 23, 42, 0.05);
+      --shadow-sm: 0 3px 10px rgba(15, 23, 42, 0.05);
+      --shadow-md: 0 12px 30px rgba(15, 23, 42, 0.08);
+      --shadow-lg: 0 24px 48px rgba(15, 23, 42, 0.16);
+
+      --radius-lg: 16px;
+      --radius-md: 12px;
+      --radius-sm: 8px;
+    }
+
+    [data-theme="dark"] {
+      --bg: #0f1218;
+      --surface: #161b24;
+      --surface-soft: #1c222e;
+      --surface-muted: #222938;
+      --border: #273041;
+      --border-strong: #374359;
+
+      --text: #f1f5f9;
+      --text-secondary: #cbd5e1;
+      --text-muted: #94a3b8;
+
+      --primary: #3b82f6;
+      --primary-hover: #2563eb;
+      --primary-soft: rgba(59, 130, 246, 0.16);
+      --primary-border: rgba(59, 130, 246, 0.36);
+
+      --emerald: #34d399;
+      --emerald-soft: rgba(16, 185, 129, 0.14);
+      --emerald-border: rgba(16, 185, 129, 0.35);
+
+      --amber: #fbbf24;
+      --amber-soft: rgba(245, 158, 11, 0.14);
+      --amber-border: rgba(245, 158, 11, 0.32);
+
+      --rose: #fb7185;
+      --rose-soft: rgba(244, 63, 94, 0.15);
+      --rose-border: rgba(244, 63, 94, 0.38);
+
+      --turf: #1d5734;
+      --turf-alt: #22633c;
+      --asphalt: #1e232c;
+      --asphalt-alt: #232934;
+      --track-header: #151921;
+
+      --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.28);
+      --shadow-sm: 0 4px 12px rgba(0, 0, 0, 0.32);
+      --shadow-md: 0 14px 32px rgba(0, 0, 0, 0.42);
+      --shadow-lg: 0 24px 54px rgba(0, 0, 0, 0.6);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html {
+      -webkit-text-size-adjust: 100%;
+    }
+
+    body {
+      font-family: var(--font-sans);
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+      transition: background-color 0.2s ease, color 0.2s ease;
+    }
+
+    /* Clean motorsport top trim */
+    .top-trim {
+      height: 4px;
+      width: 100%;
+      background: linear-gradient(90deg, #2563eb 0%, #2563eb 34%, #059669 34%, #059669 67%, #e11d48 67%, #e11d48 100%);
+    }
+
+    html.is-embedded .top-trim,
+    html.is-embedded #themeToggle {
+      display: none !important;
+    }
+
+    .app {
+      width: 100%;
+      max-width: 1060px;
+      margin: 0 auto;
+      padding: clamp(14px, 2.8vw, 28px) clamp(12px, 3vw, 24px) clamp(32px, 5vw, 60px);
+      display: flex;
+      flex-direction: column;
+      gap: clamp(12px, 2vw, 18px);
+    }
+
+    /* ==============================
+       HEADER
+       ============================== */
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .brand-logo {
+      width: 40px;
+      height: 40px;
+      border-radius: 11px;
+      background: linear-gradient(135deg, #2563eb, #1d4ed8);
+      color: #ffffff;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+      box-shadow: 0 4px 14px rgba(37, 99, 235, 0.28);
+    }
+
+    .brand-text {
+      min-width: 0;
+    }
+
+    .brand-title {
+      font-size: clamp(1.06rem, 2.2vw, 1.28rem);
+      font-weight: 800;
+      letter-spacing: -0.025em;
+      line-height: 1.2;
+    }
+
+    .brand-sub {
+      font-size: 0.8125rem;
+      color: var(--text-muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .topbar-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .record-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      height: 36px;
+      padding: 0 12px;
+      border-radius: var(--radius-sm);
+      background: var(--amber-soft);
+      border: 1px solid var(--amber-border);
+      font-size: 0.8125rem;
+      color: var(--amber);
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .icon-btn {
+      height: 36px;
+      min-width: 36px;
+      padding: 0 11px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text-secondary);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      font-family: var(--font-sans);
+      font-size: 0.8125rem;
+      font-weight: 600;
+      cursor: pointer;
+      box-shadow: var(--shadow-xs);
+      transition: border-color 0.15s, color 0.15s, background-color 0.15s;
+    }
+
+    .icon-btn:hover {
+      border-color: var(--border-strong);
+      color: var(--text);
+      background: var(--surface-soft);
+    }
+
+    /* ==============================
+       CONTROLS TOOLBAR
+       ============================== */
+    .toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+      padding: 12px 14px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      box-shadow: var(--shadow-xs);
+    }
+
+    .toolbar-left,
+    .toolbar-right {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .field-group {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .field-label {
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+
+    .segmented {
+      display: inline-flex;
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      padding: 3px;
+      border-radius: var(--radius-sm);
+      gap: 2px;
+    }
+
+    .seg-item {
+      border: none;
+      background: transparent;
+      color: var(--text-secondary);
+      height: 32px;
+      padding: 0 11px;
+      border-radius: 6px;
+      font-family: var(--font-sans);
+      font-size: 0.8125rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: background-color 0.15s, color 0.15s, box-shadow 0.15s;
+    }
+
+    .seg-item:hover {
+      color: var(--text);
+    }
+
+    .seg-item.active {
+      background: var(--primary);
+      color: #ffffff;
+      box-shadow: 0 1px 3px rgba(37, 99, 235, 0.32);
+    }
+
+    .swatches {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 7px;
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      height: 38px;
+    }
+
+    .swatch {
+      width: 22px;
+      height: 22px;
+      border-radius: 999px;
+      border: 2px solid transparent;
+      cursor: pointer;
+      transition: transform 0.12s ease, box-shadow 0.15s ease;
+    }
+
+    .swatch:hover {
+      transform: scale(1.1);
+    }
+
+    .swatch.active {
+      border-color: var(--surface);
+      box-shadow: 0 0 0 2px var(--text);
+    }
+
+    .select-input {
+      appearance: none;
+      height: 38px;
+      background: var(--surface-soft) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%2364748b' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E") no-repeat right 10px center;
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 0 30px 0 12px;
+      border-radius: var(--radius-sm);
+      font-family: var(--font-sans);
+      font-size: 0.8125rem;
+      font-weight: 600;
+      cursor: pointer;
+      outline: none;
+      transition: border-color 0.15s;
+    }
+
+    .select-input:hover,
+    .select-input:focus {
+      border-color: var(--primary);
+    }
+
+    /* ==============================
+       RACE TRACK STAGE
+       ============================== */
+    .track-card {
+      position: relative;
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow-md);
+      background: var(--asphalt);
+    }
+
+    /* Motorsport Live Timing Header */
+    .track-timing-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 8px 16px;
+      background: var(--track-header);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      color: #cbd5e1;
+      font-size: 0.75rem;
+    }
+
+    .timing-left,
+    .timing-right {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .pos-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 2px 8px;
+      border-radius: 5px;
+      font-family: var(--font-mono);
+      font-weight: 700;
+      font-size: 0.72rem;
+      background: rgba(255, 255, 255, 0.1);
+      color: #f8fafc;
+    }
+
+    .pos-pill.p1 {
+      background: rgba(16, 185, 129, 0.22);
+      color: #6ee7b7;
+    }
+
+    .pos-pill.p2 {
+      background: rgba(244, 63, 94, 0.22);
+      color: #fda4af;
+    }
+
+    .gap-readout {
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      color: #94a3b8;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .gap-readout.ahead { color: #6ee7b7; }
+    .gap-readout.behind { color: #fda4af; }
+
+    .track-meta {
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      font-size: 0.68rem;
+      color: #94a3b8;
+    }
+
+    .turf-strip {
+      height: 11px;
+      background: repeating-linear-gradient(
+        90deg,
+        var(--turf) 0px,
+        var(--turf) 34px,
+        var(--turf-alt) 34px,
+        var(--turf-alt) 68px
+      );
+    }
+
+    .kerb-strip {
+      height: 7px;
+      background: repeating-linear-gradient(
+        90deg,
+        var(--kerb-red) 0px,
+        var(--kerb-red) 20px,
+        var(--kerb-white) 20px,
+        var(--kerb-white) 40px
+      );
+    }
+
+    .road-surface {
+      position: relative;
+      background: var(--asphalt);
+    }
+
+    /* Subtle dynamic road motion dashes */
+    .road-motion-strip {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      opacity: 0.07;
+      background-image: repeating-linear-gradient(
+        90deg,
+        #ffffff 0px,
+        #ffffff 12px,
+        transparent 12px,
+        transparent 92px
+      );
+      background-size: 104px 100%;
+      z-index: 1;
+    }
+
+    .distance-grid {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    .dist-line {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      width: 1px;
+      background: rgba(255, 255, 255, 0.08);
+    }
+
+    .dist-tag {
+      position: absolute;
+      top: 6px;
+      transform: translateX(-50%);
+      font-family: var(--font-mono);
+      font-size: 0.625rem;
+      font-weight: 600;
+      color: rgba(255, 255, 255, 0.34);
+    }
+
+    .start-line {
+      position: absolute;
+      left: 124px;
+      top: 0;
+      bottom: 0;
+      width: 3px;
+      background: rgba(251, 191, 36, 0.55);
+      z-index: 1;
+    }
+
+    .finish-strip {
+      position: absolute;
+      right: 34px;
+      top: 0;
+      bottom: 0;
+      width: 16px;
+      background-image:
+        linear-gradient(45deg, #0f172a 25%, transparent 25%),
+        linear-gradient(-45deg, #0f172a 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, #0f172a 75%),
+        linear-gradient(-45deg, transparent 75%, #0f172a 75%);
+      background-color: #f8fafc;
+      background-size: 10px 10px;
+      background-position: 0 0, 0 5px, 5px -5px, -5px 0;
+      z-index: 2;
+      box-shadow: 0 0 12px rgba(0, 0, 0, 0.35);
+    }
+
+    .lane {
+      position: relative;
+      height: 84px;
+      display: flex;
+      align-items: center;
+      overflow: hidden;
+    }
+
+    .lane.alt {
+      background: var(--asphalt-alt);
+    }
+
+    .lane.hidden {
+      display: none;
+    }
+
+    .lane-sep {
+      height: 2px;
+      background: repeating-linear-gradient(
+        90deg,
+        rgba(255, 255, 255, 0.35) 0px,
+        rgba(255, 255, 255, 0.35) 22px,
+        transparent 22px,
+        transparent 44px
+      );
+    }
+
+    .lane-sep.hidden {
+      display: none;
+    }
+
+    .lane-badge {
+      position: absolute;
+      left: 12px;
+      top: 7px;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.7rem;
+      font-weight: 600;
+      color: rgba(248, 250, 252, 0.9);
+      background: rgba(15, 23, 42, 0.6);
+      padding: 2px 9px;
+      border-radius: 999px;
+      z-index: 2;
+      pointer-events: none;
+    }
+
+    .lane-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--vehicle-accent);
+    }
+
+    .lane-dot.bot {
+      background: #14b8a6;
+    }
+
+    .lane-progress-rail {
+      position: absolute;
+      left: 0;
+      bottom: 0;
+      height: 3px;
+      width: 100%;
+      background: rgba(255, 255, 255, 0.08);
+      z-index: 3;
+    }
+
+    .lane-progress-fill {
+      height: 100%;
+      width: 0%;
+      background: var(--vehicle-accent);
+      transition: width 0.08s linear, background-color 0.2s ease;
+    }
+
+    .lane-progress-fill.bot {
+      background: #14b8a6;
+    }
+
+    .vehicle-actor {
+      position: absolute;
+      left: 14px;
+      top: 56%;
+      transform: translateY(-50%);
+      z-index: 4;
+      width: 112px;
+      height: 45px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      will-change: left, transform;
+    }
+
+    .vehicle-actor svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .vehicle-actor.braking {
+      animation: brakeJolt 0.18s ease-out;
+    }
+
+    .vehicle-actor .brake-glow {
+      opacity: 0;
+      transition: opacity 0.12s ease;
+    }
+
+    .vehicle-actor.has-brake .brake-glow {
+      opacity: 1;
+    }
+
+    @keyframes brakeJolt {
+      0%, 100% { transform: translateY(-50%) translateX(0); }
+      35% { transform: translateY(-50%) translateX(-3px); }
+      70% { transform: translateY(-50%) translateX(1.5px); }
+    }
+
+    .exhaust-layer {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      z-index: 3;
+      overflow: hidden;
+    }
+
+    .exhaust-dot {
+      position: absolute;
+      border-radius: 999px;
+      background: rgba(248, 250, 252, 0.38);
+      animation: exhaustFade 0.42s ease-out forwards;
+    }
+
+    @keyframes exhaustFade {
+      0% { transform: translate(0, 0) scale(0.75); opacity: 0.72; }
+      100% { transform: translate(-28px, -4px) scale(1.75); opacity: 0; }
+    }
+
+    /* Motorsport F1-style Starting Lights Overlay */
+    .start-lights-layer {
+      position: absolute;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.72);
+      backdrop-filter: blur(3px);
+      display: none;
+      place-items: center;
+      z-index: 10;
+    }
+
+    .start-lights-layer.visible {
+      display: grid;
+    }
+
+    .gantry-box {
+      background: #0f172a;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 14px;
+      padding: 14px 20px 12px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.5);
+    }
+
+    .lights-row {
+      display: flex;
+      gap: 12px;
+    }
+
+    .light-pod {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: #1e293b;
+      border: 2px solid #334155;
+      transition: background-color 0.12s, box-shadow 0.12s, border-color 0.12s;
+    }
+
+    .light-pod.red {
+      background: #ef4444;
+      border-color: #fca5a5;
+      box-shadow: 0 0 16px rgba(239, 68, 68, 0.85);
+    }
+
+    .light-pod.green {
+      background: #22c55e;
+      border-color: #86efac;
+      box-shadow: 0 0 18px rgba(34, 197, 94, 0.9);
+    }
+
+    .gantry-label {
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: #e2e8f0;
+    }
+
+    /* ==============================
+       POST-RACE ANALYTICS CARD
+       ============================== */
+    .result-card {
+      display: none;
+      flex-direction: column;
+      gap: 16px;
+      padding: 18px 20px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-top: 4px solid var(--emerald);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-sm);
+    }
+
+    .result-card.visible {
+      display: flex;
+    }
+
+    .result-card.lost {
+      border-top-color: var(--rose);
+    }
+
+    .result-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    .result-title-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .result-title {
+      font-size: 1.125rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+
+    .badge-tag {
+      font-size: 0.7rem;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 999px;
+    }
+
+    .badge-tag.record {
+      background: var(--amber-soft);
+      color: var(--amber);
+      border: 1px solid var(--amber-border);
+      display: none;
+    }
+
+    .badge-tag.record.show {
+      display: inline-block;
+    }
+
+    .result-subtitle {
+      font-size: 0.85rem;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .result-body {
+      display: grid;
+      grid-template-columns: 1fr 1.35fr;
+      gap: 16px;
+      align-items: stretch;
+    }
+
+    .result-stats-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+    }
+
+    .result-stat-box {
+      padding: 12px 14px;
+      border-radius: var(--radius-md);
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .result-stat-label {
+      font-size: 0.72rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .result-stat-value {
+      font-size: 1.35rem;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      color: var(--text);
+    }
+
+    .result-stat-value.blue { color: var(--primary); }
+    .result-stat-value.green { color: var(--emerald); }
+    .result-stat-value.amber { color: var(--amber); }
+
+    .result-stat-sub {
+      font-size: 0.72rem;
+      color: var(--text-muted);
+    }
+
+    .chart-box {
+      padding: 12px 14px;
+      border-radius: var(--radius-md);
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      min-height: 146px;
+    }
+
+    .chart-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.72rem;
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+
+    .chart-legend {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .legend-swatch {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+    }
+
+    .chart-svg-wrap {
+      flex: 1;
+      width: 100%;
+      min-height: 104px;
+    }
+
+    /* ==============================
+       TYPING WORKSPACE
+       ============================== */
+    .workspace-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-sm);
+      overflow: hidden;
+    }
+
+    .telemetry-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      padding: 12px 18px;
+      border-bottom: 1px solid var(--border);
+      background: var(--surface-soft);
+    }
+
+    .metrics-grid {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .metric-pill {
+      display: inline-flex;
+      align-items: baseline;
+      gap: 6px;
+      padding: 5px 11px;
+      border-radius: var(--radius-sm);
+      background: var(--surface);
+      border: 1px solid var(--border);
+    }
+
+    .metric-val {
+      font-size: 1rem;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      color: var(--text);
+    }
+
+    .metric-pill.blue .metric-val { color: var(--primary); }
+    .metric-pill.green .metric-val { color: var(--emerald); }
+    .metric-pill.amber .metric-val { color: var(--amber); }
+
+    .metric-label {
+      font-size: 0.74rem;
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+
+    .status-chip {
+      font-size: 0.75rem;
+      font-weight: 600;
+      padding: 5px 11px;
+      border-radius: 999px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text-secondary);
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .status-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--text-muted);
+    }
+
+    .status-chip.racing {
+      color: var(--primary);
+      border-color: var(--primary-border);
+      background: var(--primary-soft);
+    }
+    .status-chip.racing .status-dot { background: var(--primary); }
+
+    .status-chip.error {
+      color: var(--rose);
+      border-color: var(--rose-border);
+      background: var(--rose-soft);
+    }
+    .status-chip.error .status-dot { background: var(--rose); }
+
+    .status-chip.done {
+      color: var(--emerald);
+      border-color: var(--emerald-border);
+      background: var(--emerald-soft);
+    }
+    .status-chip.done .status-dot { background: var(--emerald); }
+
+    .workspace-body {
+      padding: clamp(14px, 2.5vw, 22px);
+      display: flex;
+      flex-direction: column;
+      gap: 15px;
+    }
+
+    .passage-box {
+      font-family: var(--font-mono);
+      font-size: clamp(0.96rem, 2vw, 1.12rem);
+      line-height: 1.9;
+      color: var(--text-muted);
+      user-select: none;
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: clamp(12px, 2.2vw, 18px);
+      min-height: 102px;
+      max-height: 192px;
+      overflow-y: auto;
+      scroll-behavior: smooth;
+      cursor: text;
+    }
+
+    .word {
+      display: inline-block;
+      margin-right: 0.42em;
+      padding: 1px 4px;
+      border-radius: 5px;
+    }
+
+    .word.done {
+      color: var(--emerald);
+    }
+
+    .word.active {
+      background: var(--primary-soft);
+      box-shadow: inset 0 0 0 1px var(--primary-border);
+    }
+
+    .char.correct {
+      color: var(--text);
+      font-weight: 600;
+    }
+
+    .char.wrong {
+      color: var(--rose);
+      background: var(--rose-soft);
+      border-radius: 3px;
+      text-decoration: underline;
+      text-decoration-color: var(--rose);
+      font-weight: 600;
+    }
+
+    .char.current {
+      color: var(--primary);
+      font-weight: 700;
+      box-shadow: inset 0 -2px 0 var(--primary);
+    }
+
+    .char.pending {
+      color: var(--text-secondary);
+    }
+
+    .input-bar {
+      display: flex;
+      gap: 10px;
+      align-items: stretch;
+    }
+
+    .typing-field {
+      flex: 1;
+      min-width: 0;
+      height: 46px;
+      padding: 0 14px;
+      font-family: var(--font-mono);
+      font-size: 16px; /* Prevents iOS auto-zoom */
+      color: var(--text);
+      background: var(--surface);
+      border: 1.5px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      outline: none;
+      transition: border-color 0.15s, box-shadow 0.15s, background-color 0.15s;
+    }
+
+    .typing-field::placeholder {
+      font-family: var(--font-sans);
+      font-size: 0.9rem;
+      color: var(--text-muted);
+    }
+
+    .typing-field:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px var(--primary-soft);
+    }
+
+    .typing-field.has-error {
+      border-color: var(--rose);
+      background: var(--rose-soft);
+      box-shadow: 0 0 0 3px rgba(225, 29, 72, 0.14);
+    }
+
+    .typing-field:disabled {
+      opacity: 0.65;
+      cursor: not-allowed;
+    }
+
+    .action-btns {
+      display: flex;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .btn {
+      height: 46px;
+      padding: 0 18px;
+      border-radius: var(--radius-sm);
+      font-family: var(--font-sans);
+      font-size: 0.875rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      white-space: nowrap;
+      transition: background-color 0.15s, border-color 0.15s, transform 0.08s;
+    }
+
+    .btn:active {
+      transform: translateY(1px);
+    }
+
+    .btn-sm {
+      height: 36px;
+      padding: 0 14px;
+      font-size: 0.8125rem;
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      color: #ffffff;
+      border: 1px solid transparent;
+      box-shadow: 0 2px 8px rgba(37, 99, 235, 0.25);
+    }
+
+    .btn-primary:hover {
+      background: var(--primary-hover);
+    }
+
+    .btn-ghost {
+      background: var(--surface);
+      color: var(--text-secondary);
+      border: 1px solid var(--border);
+    }
+
+    .btn-ghost:hover {
+      background: var(--surface-soft);
+      color: var(--text);
+      border-color: var(--border-strong);
+    }
+
+    .footer-hints {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      font-size: 0.78rem;
+      color: var(--text-muted);
+    }
+
+    .kbd {
+      display: inline-block;
+      padding: 1px 6px;
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      color: var(--text-secondary);
+    }
+
+    /* ==============================
+       MODALS (HISTORY & CUSTOM TEXT)
+       ============================== */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.55);
+      backdrop-filter: blur(3px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 50;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-panel {
+      width: 100%;
+      max-width: 560px;
+      max-height: 88vh;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-lg);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      animation: modalIn 0.18s ease-out;
+    }
+
+    @keyframes modalIn {
+      from { opacity: 0; transform: translateY(8px) scale(0.98); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    .modal-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 16px 20px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .modal-head h2 {
+      font-size: 1.05rem;
+      font-weight: 700;
+    }
+
+    .modal-body {
+      padding: 18px 20px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .modal-foot {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      padding: 14px 20px;
+      border-top: 1px solid var(--border);
+      background: var(--surface-soft);
+    }
+
+    .summary-strip {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+    }
+
+    .summary-tile {
+      padding: 10px;
+      border-radius: var(--radius-sm);
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      text-align: center;
+    }
+
+    .summary-tile strong {
+      display: block;
+      font-size: 1.05rem;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .summary-tile span {
+      font-size: 0.7rem;
+      color: var(--text-muted);
+    }
+
+    .history-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.82rem;
+    }
+
+    .history-table th {
+      text-align: left;
+      font-size: 0.72rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      padding: 8px 6px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .history-table td {
+      padding: 9px 6px;
+      border-bottom: 1px solid var(--border);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .history-empty {
+      text-align: center;
+      padding: 28px 12px;
+      color: var(--text-muted);
+      font-size: 0.88rem;
+    }
+
+    .custom-textarea {
+      width: 100%;
+      min-height: 130px;
+      padding: 12px;
+      border-radius: var(--radius-sm);
+      border: 1.5px solid var(--border-strong);
+      background: var(--surface-soft);
+      color: var(--text);
+      font-family: var(--font-mono);
+      font-size: 0.92rem;
+      line-height: 1.6;
+      resize: vertical;
+      outline: none;
+    }
+
+    .custom-textarea:focus {
+      border-color: var(--primary);
+      background: var(--surface);
+    }
+
+    .helper-note {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+    }
+
+    /* Pre-Game Tutorial Styles */
+    .tut-step-badge {
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: var(--primary-soft);
+      color: var(--primary);
+      border: 1px solid var(--primary-border);
+    }
+
+    .tut-head-left {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+    }
+
+    .tut-lead {
+      font-size: 0.88rem;
+      color: var(--text-secondary);
+      line-height: 1.6;
+    }
+
+    .tut-lead strong { color: var(--text); }
+
+    .tut-visual {
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .tut-mini-road {
+      position: relative;
+      height: 52px;
+      border-radius: 8px;
+      background: var(--asphalt);
+      border: 1px solid var(--border-strong);
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      padding: 0 12px;
+    }
+
+    .tut-mini-finish {
+      position: absolute;
+      right: 16px;
+      top: 0;
+      bottom: 0;
+      width: 10px;
+      background-image:
+        linear-gradient(45deg, #0f172a 25%, transparent 25%),
+        linear-gradient(-45deg, #0f172a 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, #0f172a 75%),
+        linear-gradient(-45deg, transparent 75%, #0f172a 75%);
+      background-color: #f8fafc;
+      background-size: 8px 8px;
+      background-position: 0 0, 0 4px, 4px -4px, -4px 0;
+    }
+
+    .tut-mini-car {
+      position: relative;
+      width: 68px;
+      height: 28px;
+      transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .tut-demo-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .tut-demo-input {
+      flex: 1;
+      height: 38px;
+      padding: 0 12px;
+      border-radius: var(--radius-sm);
+      border: 1.5px solid var(--primary);
+      background: var(--surface);
+      color: var(--text);
+      font-family: var(--font-mono);
+      font-size: 15px;
+      outline: none;
+    }
+
+    .tut-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .tut-point {
+      display: flex;
+      align-items: flex-start;
+      gap: 9px;
+      padding: 9px 12px;
+      border-radius: var(--radius-sm);
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      font-size: 0.83rem;
+      color: var(--text-secondary);
+    }
+
+    .tut-point strong { color: var(--text); }
+
+    .tut-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      flex-shrink: 0;
+      margin-top: 5px;
+    }
+
+    .tut-foot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+      padding: 13px 20px;
+      border-top: 1px solid var(--border);
+      background: var(--surface-soft);
+    }
+
+    .tut-optout {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.76rem;
+      color: var(--text-muted);
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .tut-nav {
+      display: flex;
+      gap: 8px;
+      margin-left: auto;
+    }
+
+    /* ==============================
+       TABLET BREAKPOINT (<= 860px)
+       ============================== */
+    @media (max-width: 860px) {
+      .toolbar {
+        flex-direction: column;
+        align-items: stretch;
+      }
+
+      .toolbar-left,
+      .toolbar-right {
+        justify-content: space-between;
+        width: 100%;
+      }
+
+      .result-body {
+        grid-template-columns: 1fr;
+      }
+
+      .lane {
+        height: 76px;
+      }
+
+      .vehicle-actor {
+        width: 94px;
+        height: 39px;
+      }
+
+      .start-line {
+        left: 108px;
+      }
+
+      .finish-strip {
+        right: 26px;
+        width: 14px;
+      }
+    }
+
+    /* ==============================
+       MOBILE BREAKPOINT (<= 600px)
+       ============================== */
+    @media (max-width: 600px) {
+      .brand-sub {
+        display: none;
+      }
+
+      .btn-label-hide-sm {
+        display: none;
+      }
+
+      .record-badge {
+        padding: 0 9px;
+        font-size: 0.76rem;
+      }
+
+      .toolbar {
+        padding: 10px 12px;
+        gap: 10px;
+      }
+
+      .toolbar-left {
+        justify-content: space-between;
+        gap: 8px;
+      }
+
+      .toolbar-left .field-label {
+        display: none;
+      }
+
+      .toolbar-right {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 8px;
+      }
+
+      .toolbar-right .field-group {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 4px;
+      }
+
+      .toolbar-right .select-input {
+        width: 100%;
+      }
+
+      .track-timing-bar {
+        padding: 7px 12px;
+        font-size: 0.7rem;
+      }
+
+      .track-meta {
+        display: none;
+      }
+
+      .turf-strip {
+        height: 8px;
+      }
+
+      .kerb-strip {
+        height: 6px;
+      }
+
+      .lane {
+        height: 64px;
+      }
+
+      .vehicle-actor {
+        left: 10px;
+        width: 74px;
+        height: 32px;
+      }
+
+      .start-line {
+        left: 84px;
+      }
+
+      .finish-strip {
+        right: 16px;
+        width: 12px;
+      }
+
+      .dist-tag {
+        display: none;
+      }
+
+      .lane-badge {
+        left: 8px;
+        top: 5px;
+        font-size: 0.64rem;
+        padding: 1px 6px;
+      }
+
+      .telemetry-bar {
+        padding: 10px 12px;
+        gap: 8px;
+      }
+
+      .metrics-grid {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        width: 100%;
+        gap: 6px;
+      }
+
+      .metric-pill {
+        flex-direction: column;
+        align-items: center;
+        gap: 0;
+        padding: 5px 4px;
+        text-align: center;
+      }
+
+      .metric-val {
+        font-size: 0.92rem;
+      }
+
+      .metric-label {
+        font-size: 0.66rem;
+      }
+
+      .status-chip {
+        width: 100%;
+        justify-content: center;
+      }
+
+      .passage-box {
+        max-height: 124px;
+        line-height: 1.75;
+      }
+
+      .input-bar {
+        flex-direction: column;
+        gap: 8px;
+      }
+
+      .action-btns {
+        width: 100%;
+      }
+
+      .action-btns .btn {
+        flex: 1;
+      }
+
+      .desktop-shortcuts {
+        display: none;
+      }
+
+      .result-top .btn {
+        width: 100%;
+      }
+
+      .summary-strip {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="top-trim" aria-hidden="true"></div>
+
+  <main class="app">
+    <!-- Top Header -->
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-logo" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/>
+            <line x1="4" y1="22" x2="4" y2="15"/>
+          </svg>
+        </div>
+        <div class="brand-text">
+          <h1 class="brand-title">Balap Ketik</h1>
+          <p class="brand-sub">Uji kecepatan &amp; ketepatan mengetik di lintasan balap.</p>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <div class="record-badge" title="Rekor kecepatan terbaik Anda">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/>
+            <path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/>
+            <path d="M4 22h16"/>
+            <path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/>
+            <path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/>
+            <path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/>
+          </svg>
+          <span id="bestWpm">0 WPM</span>
+        </div>
+
+        <button id="guideBtn" class="icon-btn" type="button" title="Penjelasan &amp; panduan bermain">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/>
+            <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/>
+          </svg>
+          <span class="btn-label-hide-sm">Cara Main</span>
+        </button>
+
+        <button id="historyBtn" class="icon-btn" type="button" title="Riwayat &amp; statistik balapan">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 3v18h18"/>
+            <path d="m19 9-5 5-4-4-3 3"/>
+          </svg>
+          <span class="btn-label-hide-sm">Riwayat</span>
+        </button>
+
+        <button id="soundToggle" class="icon-btn" type="button" title="Suara efek ketikan" aria-label="Suara">
+          <svg id="soundIcon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
+            <path d="M15.54 8.46a5 5 0 0 1 0 7.07"/>
+          </svg>
+          <span class="btn-label-hide-sm" id="soundLabel">Suara</span>
+        </button>
+
+        <button id="themeToggle" class="icon-btn" type="button" title="Ganti tema terang/gelap" aria-label="Ganti tema">
+          <svg id="themeIcon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- Options Toolbar -->
+    <section class="toolbar" aria-label="Pengaturan balapan">
+      <div class="toolbar-left">
+        <div class="field-group">
+          <span class="field-label">Kendaraan</span>
+          <div class="segmented" id="vehiclePicker">
+            <button type="button" class="seg-item active" data-vehicle="car">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M14 16H9m10 0h3v-3.15a1 1 0 0 0-.84-.99L16 11l-2.7-3.6a1 1 0 0 0-.8-.4H5.24a2 2 0 0 0-1.8 1.1l-.8 1.63A6 6 0 0 0 2 12.42V16h2"/>
+                <circle cx="6.5" cy="16.5" r="2.5"/>
+                <circle cx="16.5" cy="16.5" r="2.5"/>
+              </svg>
+              Mobil
+            </button>
+            <button type="button" class="seg-item" data-vehicle="moto">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="5.5" cy="17.5" r="3"/>
+                <circle cx="18.5" cy="17.5" r="3"/>
+                <path d="M15 6h2l2.5 5.5M5.5 17.5 10 11h4l2 3.5"/>
+                <path d="M9 11 7 8h4"/>
+              </svg>
+              Motor
+            </button>
+          </div>
+        </div>
+
+        <div class="field-group">
+          <span class="field-label">Warna</span>
+          <div class="swatches" id="colorPicker" role="radiogroup" aria-label="Pilih warna kendaraan">
+            <button type="button" class="swatch active" data-color="#e11d48" style="background:#e11d48" title="Merah Balap" aria-label="Merah Balap"></button>
+            <button type="button" class="swatch" data-color="#2563eb" style="background:#2563eb" title="Biru Cobalt" aria-label="Biru Cobalt"></button>
+            <button type="button" class="swatch" data-color="#ea580c" style="background:#ea580c" title="Oranye Sport" aria-label="Oranye Sport"></button>
+            <button type="button" class="swatch" data-color="#059669" style="background:#059669" title="Hijau Sirkuit" aria-label="Hijau Sirkuit"></button>
+          </div>
+        </div>
+      </div>
+
+      <div class="toolbar-right">
+        <div class="field-group">
+          <span class="field-label">Mode</span>
+          <select id="modeSelect" class="select-input" aria-label="Pilih mode balapan">
+            <option value="bot-easy">Bot · 25 WPM</option>
+            <option value="bot-normal" selected>Bot · 45 WPM</option>
+            <option value="bot-hard">Bot · 70 WPM</option>
+            <option value="online-rival">Mabar Online (Live)</option>
+            <option value="solo">Latihan Solo</option>
+          </select>
+        </div>
+
+        <div class="field-group">
+          <span class="field-label">Teks</span>
+          <select id="categorySelect" class="select-input" aria-label="Pilih kategori teks">
+            <option value="kalimat" selected>Kalimat Indonesia</option>
+            <option value="kata">Kata Acak</option>
+            <option value="coding">Kode &amp; Teknis</option>
+            <option value="custom">Teks Kustom...</option>
+          </select>
+        </div>
+      </div>
+    </section>
+
+    <!-- Race Track Stage -->
+    <section class="track-card" aria-label="Lintasan balapan">
+      <div class="track-timing-bar">
+        <div class="timing-left">
+          <span class="pos-pill" id="livePosPill">P1</span>
+          <span class="gap-readout" id="liveGapReadout">Selisih 0%</span>
+        </div>
+        <div class="timing-right">
+          <span class="track-meta" id="trackMetaLabel">Sirkuit Ketik &middot; Mode Bot</span>
+        </div>
+      </div>
+
+      <div class="turf-strip" aria-hidden="true"></div>
+      <div class="kerb-strip" aria-hidden="true"></div>
+
+      <div class="road-surface" id="roadSurface">
+        <div class="road-motion-strip" id="roadMotionStrip" aria-hidden="true"></div>
+        <div class="distance-grid" aria-hidden="true">
+          <div class="dist-line" style="left: 34%;"><span class="dist-tag">25%</span></div>
+          <div class="dist-line" style="left: 55%;"><span class="dist-tag">50%</span></div>
+          <div class="dist-line" style="left: 76%;"><span class="dist-tag">75%</span></div>
+        </div>
+        <div class="start-line" aria-hidden="true"></div>
+        <div class="finish-strip" id="finishStrip" aria-hidden="true"></div>
+        <div class="exhaust-layer" id="exhaustLayer" aria-hidden="true"></div>
+
+        <!-- Bot Lane -->
+        <div class="lane alt" id="botLane">
+          <div class="lane-badge">
+            <span class="lane-dot bot"></span>
+            <span>Lawan &middot; <span id="botSpeedLabel">45 WPM</span></span>
+          </div>
+          <div class="vehicle-actor" id="botActor"></div>
+          <div class="lane-progress-rail">
+            <div class="lane-progress-fill bot" id="botRailFill"></div>
+          </div>
+        </div>
+
+        <div class="lane-sep" id="laneSep"></div>
+
+        <!-- Player Lane -->
+        <div class="lane" id="playerLane">
+          <div class="lane-badge">
+            <span class="lane-dot"></span>
+            <span>Anda</span>
+          </div>
+          <div class="vehicle-actor" id="playerActor"></div>
+          <div class="lane-progress-rail">
+            <div class="lane-progress-fill" id="playerRailFill"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="kerb-strip" aria-hidden="true"></div>
+      <div class="turf-strip" aria-hidden="true"></div>
+
+      <!-- Motorsport Starting Lights -->
+      <div class="start-lights-layer" id="startLightsLayer">
+        <div class="gantry-box">
+          <div class="lights-row">
+            <div class="light-pod" id="lightPod1"></div>
+            <div class="light-pod" id="lightPod2"></div>
+            <div class="light-pod" id="lightPod3"></div>
+          </div>
+          <div class="gantry-label" id="gantryLabel">BERSIAP</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Post-Race Analytics Card -->
+    <section class="result-card" id="resultCard" aria-live="polite">
+      <div class="result-top">
+        <div>
+          <div class="result-title-row">
+            <h2 class="result-title" id="resultTitle">Balapan Selesai</h2>
+            <span class="badge-tag record" id="newRecordTag">Rekor Baru</span>
+          </div>
+          <p class="result-subtitle" id="resultSubtitle"></p>
+        </div>
+        <button type="button" class="btn btn-primary btn-sm" id="playAgainBtn">Balapan Berikutnya</button>
+      </div>
+
+      <div class="result-body">
+        <div class="result-stats-grid">
+          <div class="result-stat-box">
+            <span class="result-stat-label">Kecepatan</span>
+            <span class="result-stat-value blue" id="resWpm">0 WPM</span>
+            <span class="result-stat-sub" id="resRawWpm">Raw: 0 WPM</span>
+          </div>
+          <div class="result-stat-box">
+            <span class="result-stat-label">Akurasi</span>
+            <span class="result-stat-value green" id="resAcc">100%</span>
+            <span class="result-stat-sub" id="resKeyStats">0 benar / 0 salah</span>
+          </div>
+          <div class="result-stat-box">
+            <span class="result-stat-label">Waktu Tempuh</span>
+            <span class="result-stat-value" id="resTime">0.0s</span>
+            <span class="result-stat-sub" id="resChars">0 karakter</span>
+          </div>
+          <div class="result-stat-box">
+            <span class="result-stat-label">Konsistensi</span>
+            <span class="result-stat-value amber" id="resConsistency">100%</span>
+            <span class="result-stat-sub" id="resStreak">Streak maks: 0 kata</span>
+          </div>
+        </div>
+
+        <div class="chart-box">
+          <div class="chart-header">
+            <span>Grafik Kecepatan (WPM)</span>
+            <div class="chart-legend">
+              <span class="legend-item"><span class="legend-swatch" style="background: var(--primary);"></span>Anda</span>
+              <span class="legend-item" id="botLegendItem"><span class="legend-swatch" style="background: #14b8a6;"></span>Lawan</span>
+              <span class="legend-item"><span class="legend-swatch" style="background: var(--rose);"></span>Salah</span>
+            </div>
+          </div>
+          <div class="chart-svg-wrap" id="chartSvgWrap"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Typing Workspace -->
+    <section class="workspace-card">
+      <div class="telemetry-bar">
+        <div class="metrics-grid">
+          <div class="metric-pill blue">
+            <span class="metric-val" id="wpmStat">0</span>
+            <span class="metric-label">WPM</span>
+          </div>
+          <div class="metric-pill green">
+            <span class="metric-val" id="accStat">100%</span>
+            <span class="metric-label">Akurasi</span>
+          </div>
+          <div class="metric-pill amber">
+            <span class="metric-val" id="progressStat">0%</span>
+            <span class="metric-label">Progres</span>
+          </div>
+          <div class="metric-pill">
+            <span class="metric-val" id="timeStat">0.0s</span>
+            <span class="metric-label">Waktu</span>
+          </div>
+        </div>
+
+        <span class="status-chip" id="statusChip">
+          <span class="status-dot"></span>
+          <span id="statusText">Siap</span>
+        </span>
+      </div>
+
+      <div class="workspace-body">
+        <div class="passage-box" id="passageBox" title="Klik untuk fokus mengetik"></div>
+
+        <div class="input-bar">
+          <input
+            type="text"
+            id="typingField"
+            class="typing-field"
+            placeholder="Langsung ketik kata pertama atau klik Mulai..."
+            autocomplete="off"
+            autocorrect="off"
+            autocapitalize="off"
+            spellcheck="false"
+            enterkeyhint="go"
+            inputmode="text"
+          />
+          <div class="action-btns">
+            <button type="button" id="startBtn" class="btn btn-primary">Mulai</button>
+            <button type="button" id="newTextBtn" class="btn btn-ghost">Teks Baru</button>
+          </div>
+        </div>
+
+        <div class="footer-hints">
+          <span>Ketik kata yang disorot lalu tekan <span class="kbd">Spasi</span>. Salah huruf akan mengaktifkan rem kendaraan.</span>
+          <span class="desktop-shortcuts"><span class="kbd">Esc</span> Ulangi &middot; <span class="kbd">Tab</span> Ganti teks</span>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Pre-Game Tutorial Modal -->
+  <div class="modal-backdrop" id="guideModal" role="dialog" aria-modal="true" aria-labelledby="guideTitle">
+    <div class="modal-panel">
+      <div class="modal-head">
+        <div class="tut-head-left">
+          <span class="tut-step-badge" id="tutStepBadge">1 / 3</span>
+          <h2 id="guideTitle">Panduan Balap Ketik</h2>
+        </div>
+        <button type="button" class="icon-btn" id="closeGuideBtn" aria-label="Tutup">&times;</button>
+      </div>
+      <div class="modal-body" id="tutBody"></div>
+      <div class="tut-foot">
+        <label class="tut-optout">
+          <input type="checkbox" id="tutHideCheck" />
+          <span>Jangan tampilkan otomatis</span>
+        </label>
+        <div class="tut-nav">
+          <button type="button" class="btn btn-ghost btn-sm" id="tutPrevBtn">Sebelumnya</button>
+          <button type="button" class="btn btn-primary btn-sm" id="tutNextBtn">Lanjut</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- History Modal -->
+  <div class="modal-backdrop" id="historyModal" role="dialog" aria-modal="true" aria-labelledby="historyTitle">
+    <div class="modal-panel">
+      <div class="modal-head">
+        <h2 id="historyTitle">Riwayat &amp; Statistik</h2>
+        <button type="button" class="icon-btn" id="closeHistoryBtn" aria-label="Tutup">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="summary-strip" id="historySummary"></div>
+        <div id="historyTableWrap"></div>
+      </div>
+      <div class="modal-foot">
+        <button type="button" class="btn btn-ghost btn-sm" id="clearHistoryBtn">Hapus Riwayat</button>
+        <button type="button" class="btn btn-primary btn-sm" id="closeHistoryBtn2">Tutup</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Custom Text Modal -->
+  <div class="modal-backdrop" id="customModal" role="dialog" aria-modal="true" aria-labelledby="customTitle">
+    <div class="modal-panel">
+      <div class="modal-head">
+        <h2 id="customTitle">Teks Latihan Kustom</h2>
+        <button type="button" class="icon-btn" id="closeCustomBtn" aria-label="Tutup">&times;</button>
+      </div>
+      <div class="modal-body">
+        <textarea id="customTextarea" class="custom-textarea" placeholder="Tempel atau tulis paragraf latihan Anda di sini (minimal 4 kata)..."></textarea>
+        <p class="helper-note">Spasi berlebih dan baris baru akan dirapikan otomatis menjadi satu lintasan teks.</p>
+      </div>
+      <div class="modal-foot">
+        <button type="button" class="btn btn-ghost btn-sm" id="cancelCustomBtn">Batal</button>
+        <button type="button" class="btn btn-primary btn-sm" id="saveCustomBtn">Gunakan Teks</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="../../assets/module-mp.js"></script>
+  <script>
+    // ==============================
+    // TEXT LIBRARY
+    // ==============================
+    const TEXT_BANK = {
+      kalimat: [
+        "Ketepatan mengetik jauh lebih penting daripada sekadar menekan tombol dengan cepat, karena ritme yang stabil menghasilkan laju paling konsisten.",
+        "Pagi yang tenang di tepi lintasan membuat setiap pengendara fokus memperhatikan lampu start sebelum menekan pedal gas secara perlahan.",
+        "Melatih jari mengetik tanpa melihat papan ketik membantu pekerjaan sehari-hari selesai lebih rapi, cepat, dan minim kesalahan ketik.",
+        "Di jalur lurus yang panjang, menjaga konsentrasi pada tiap huruf yang muncul di layar akan membawa kendaraan melaju mulus menuju garis finis.",
+        "Perubahan kecil yang dilakukan secara rutin setiap hari sering kali memberi peningkatan keterampilan yang jauh lebih terasa dalam jangka panjang.",
+        "Ketika menghadapi kalimat panjang dengan tanda baca, ambil napas sejenak lalu ikuti alur katanya satu per satu dengan tenang.",
+        "Kendaraan yang melaju stabil sejak awal biasanya lebih mudah mempertahankan posisi terdepan dibanding yang sering mengerem karena salah ketik."
+      ],
+      kata: [
+        "jalan cepat mobil motor roda aspal lampu hijau lintasan finis waktu akurat fokus huruf kata spasi stabil laju mesin rem",
+        "kerja fokus tulis layar papan tombol jari lincah ritme tenang tepat target garis puncak skor waktu harian latihan konsisten",
+        "pagi siang sore malam angin cerah hujan jalanan kota jembatan tikungan lurus tanjakan turunan pelan kencang aman nyaman"
+      ],
+      coding: [
+        "const wpm = Math.round((correctChars / 5) / elapsedMinutes); updateTelemetry(wpm, accuracy);",
+        "function updatePosition(current, target, dt) { return current + (target - current) * Math.min(1, dt * 12); }",
+        "git checkout -b feat/typing-race && git commit -m 'feat: tambah telemetri dan grafik wpm' && git push",
+        "const isPrefixValid = expectedWord.startsWith(inputValue); toggleBrakeState(!isPrefixValid);"
+      ]
+    };
+
+    const DEFAULT_CUSTOM_TEXT = "Ini adalah teks kustom Anda sendiri. Anda bisa menggantinya dengan paragraf catatan, materi kuliah, atau latihan mengetik favorit kapan saja.";
+
+    // ==============================
+    // DETAILED AUTOMOTIVE SVGs
+    // ==============================
+    function renderCarSVG(bodyColor, stripeColor, wheelClass) {
+      return `
+        <svg viewBox="0 0 138 50" xmlns="http://www.w3.org/2000/svg">
+          <ellipse cx="69" cy="45.5" rx="56" ry="3.4" fill="rgba(0,0,0,0.48)" />
+          <ellipse class="brake-glow" cx="10" cy="27" rx="10" ry="7.5" fill="rgba(239,68,68,0.75)" />
+          <!-- Rear wing -->
+          <path d="M10,21 L18,21 L20,25 L13,25 Z" fill="#0f172a" />
+          <!-- Car body -->
+          <path d="M13,35 L14,25 Q16,21 27,20 L48,10.5 Q59,7.5 76,9 L99,20 L118,22 Q126,24 126,31.5 L124,37 L109,37 A11,11 0 0 0 87,37 L46,37 A11,11 0 0 0 24,37 L14,37 Z" fill="${bodyColor}" />
+          <!-- Subtle specular roof highlight -->
+          <path d="M49,11.5 Q61,9 75,10" stroke="rgba(255,255,255,0.38)" stroke-width="1.4" fill="none" stroke-linecap="round" />
+          <!-- Racing side accent -->
+          <path d="M16,28.5 L123,28.5" stroke="${stripeColor}" stroke-width="2.2" opacity="0.88" />
+          <!-- Cabin glass -->
+          <path d="M36,20 L51,12.2 Q61,10.2 75,11.4 L92,20 Z" fill="#1e293b" />
+          <path d="M42,19 L52,13.4 Q60,12 68,12.5 L64,19 Z" fill="rgba(255,255,255,0.18)" />
+          <line x1="65" y1="10.8" x2="63" y2="20" stroke="${bodyColor}" stroke-width="2.2" />
+          <!-- Side intake & handle -->
+          <rect x="66" y="23" width="6" height="1.8" rx="0.9" fill="rgba(15,23,42,0.45)" />
+          <!-- Headlight & Taillight -->
+          <rect x="120" y="25" width="5.8" height="3.6" rx="1.2" fill="#fef08a" />
+          <rect x="12" y="25" width="4.2" height="4.8" rx="1" fill="#ef4444" />
+          <!-- Rear Wheel -->
+          <g class="${wheelClass}" style="transform-origin: 35px 37px;">
+            <circle cx="35" cy="37" r="9.6" fill="#0f172a" />
+            <circle cx="35" cy="37" r="5.8" fill="#e2e8f0" />
+            <circle cx="35" cy="37" r="2.2" fill="#475569" />
+            <line x1="35" y1="31.4" x2="35" y2="42.6" stroke="#334155" stroke-width="1.6" />
+            <line x1="29.4" y1="37" x2="40.6" y2="37" stroke="#334155" stroke-width="1.6" />
+          </g>
+          <!-- Front Wheel -->
+          <g class="${wheelClass}" style="transform-origin: 98px 37px;">
+            <circle cx="98" cy="37" r="9.6" fill="#0f172a" />
+            <circle cx="98" cy="37" r="5.8" fill="#e2e8f0" />
+            <circle cx="98" cy="37" r="2.2" fill="#475569" />
+            <line x1="98" y1="31.4" x2="98" y2="42.6" stroke="#334155" stroke-width="1.6" />
+            <line x1="92.4" y1="37" x2="103.6" y2="37" stroke="#334155" stroke-width="1.6" />
+          </g>
+        </svg>
+      `;
+    }
+
+    function renderMotoSVG(bodyColor, helmetColor, wheelClass) {
+      return `
+        <svg viewBox="0 0 132 54" xmlns="http://www.w3.org/2000/svg">
+          <ellipse cx="66" cy="49.5" rx="47" ry="3.4" fill="rgba(0,0,0,0.48)" />
+          <ellipse class="brake-glow" cx="19" cy="27" rx="9" ry="6.5" fill="rgba(239,68,68,0.75)" />
+          <!-- Rear Wheel -->
+          <g class="${wheelClass}" style="transform-origin: 30px 39px;">
+            <circle cx="30" cy="39" r="10.4" fill="#0f172a" />
+            <circle cx="30" cy="39" r="6.4" fill="#cbd5e1" />
+            <circle cx="30" cy="39" r="2.3" fill="#334155" />
+            <line x1="30" y1="32.8" x2="30" y2="45.2" stroke="#334155" stroke-width="1.6" />
+            <line x1="23.8" y1="39" x2="36.2" y2="39" stroke="#334155" stroke-width="1.6" />
+          </g>
+          <!-- Front Wheel -->
+          <g class="${wheelClass}" style="transform-origin: 100px 39px;">
+            <circle cx="100" cy="39" r="10.4" fill="#0f172a" />
+            <circle cx="100" cy="39" r="6.4" fill="#cbd5e1" />
+            <circle cx="100" cy="39" r="2.3" fill="#334155" />
+            <line x1="100" y1="32.8" x2="100" y2="45.2" stroke="#334155" stroke-width="1.6" />
+            <line x1="93.8" y1="39" x2="106.2" y2="39" stroke="#334155" stroke-width="1.6" />
+          </g>
+          <!-- Swingarm & Front Fork -->
+          <path d="M30,39 L55,36 L79,23 L100,39" stroke="#64748b" stroke-width="3.2" fill="none" stroke-linecap="round" stroke-linejoin="round" />
+          <!-- Exhaust -->
+          <path d="M21,36 L48,38 L48,42 L20,39.5 Z" fill="#cbd5e1" />
+          <!-- Fairing & Tank -->
+          <path d="M21,26 L48,27 L65,19.5 L94,21 L101,27.5 L79,34 L49,35 Z" fill="${bodyColor}" />
+          <path d="M57,24 L92,24 L88,28 L55,28 Z" fill="rgba(255,255,255,0.28)" />
+          <!-- Tail light & Headlight -->
+          <rect x="20" y="25.5" width="3.8" height="3.2" rx="0.8" fill="#ef4444" />
+          <path d="M82,21 L93,14 L97,21 Z" fill="#bae6fd" opacity="0.72" />
+          <circle cx="98.5" cy="25" r="2.5" fill="#fef08a" />
+          <!-- Rider -->
+          <path d="M41,24 Q52,12 68,15 L81,20" stroke="#1e293b" stroke-width="6.5" fill="none" stroke-linecap="round" />
+          <path d="M44,25 L56,34 L64,34" stroke="#334155" stroke-width="4.5" fill="none" stroke-linecap="round" stroke-linejoin="round" />
+          <!-- Helmet -->
+          <circle cx="71" cy="11.5" r="6.8" fill="${helmetColor}" />
+          <path d="M73.5,9 L78,10 L77,13.5 L72.5,12.5 Z" fill="#0f172a" />
+        </svg>
+      `;
+    }
+
+    // ==============================
+    // AUDIO FEEDBACK
+    // ==============================
+    let soundEnabled = localStorage.getItem('balap_ketik_sound') !== 'off';
+    let audioCtx = null;
+
+    function getAudioCtx() {
+      if (!audioCtx) {
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        if (Ctx) audioCtx = new Ctx();
+      }
+      if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+      return audioCtx;
+    }
+
+    function playTone(freq, duration, type = 'sine', vol = 0.045, endFreq = null) {
+      if (!soundEnabled) return;
+      const ctx = getAudioCtx();
+      if (!ctx) return;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, ctx.currentTime);
+      if (endFreq) osc.frequency.exponentialRampToValueAtTime(endFreq, ctx.currentTime + duration);
+      gain.gain.setValueAtTime(vol, ctx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + duration);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start();
+      osc.stop(ctx.currentTime + duration);
+    }
+
+    const sfx = {
+      key: () => playTone(440, 0.022, 'triangle', 0.022, 500),
+      word: () => playTone(320, 0.055, 'sine', 0.038, 430),
+      error: () => playTone(165, 0.08, 'triangle', 0.05, 130),
+      light: (go = false) => playTone(go ? 780 : 390, go ? 0.18 : 0.1, 'sine', 0.06),
+      finish: (won) => {
+        const notes = won ? [440, 554, 659, 880] : [330, 294];
+        notes.forEach((n, i) => setTimeout(() => playTone(n, 0.16, 'sine', 0.055), i * 85));
+      }
+    };
+
+    // ==============================
+    // PERSISTENCE HELPERS
+    // ==============================
+    function loadHistory() {
+      try {
+        return JSON.parse(localStorage.getItem('balap_ketik_history') || '[]');
+      } catch {
+        return [];
+      }
+    }
+
+    function saveHistory(list) {
+      localStorage.setItem('balap_ketik_history', JSON.stringify(list.slice(0, 15)));
+    }
+
+    // ==============================
+    // APPLICATION STATE
+    // ==============================
+    const state = {
+      vehicle: localStorage.getItem('balap_ketik_vehicle') || 'car',
+      color: localStorage.getItem('balap_ketik_color') || '#e11d48',
+      mode: 'bot-normal',
+      category: 'kalimat',
+      prevCategory: 'kalimat',
+      customText: localStorage.getItem('balap_ketik_custom_text') || DEFAULT_CUSTOM_TEXT,
+      status: 'idle', // idle | countdown | racing | finished
+      text: '',
+      words: [],
+      wordIdx: 0,
+      completedChars: 0,
+      totalKeys: 0,
+      wrongKeys: 0,
+      prevVal: '',
+      streak: 0,
+      maxStreak: 0,
+      startTime: null,
+      endTime: null,
+      playerTarget: 0,
+      playerVisual: 0,
+      playerWheel: 0,
+      roadOffset: 0,
+      botProg: 0,
+      botWheel: 0,
+      botWpm: 45,
+      winner: null,
+      samples: [],       // { t, wpm, err }
+      lastSampleSec: 0,
+      errInBucket: false,
+      countdownTimers: [],
+      rafId: null,
+      bestWpm: Number(localStorage.getItem('balap_ketik_best_wpm') || 0),
+      history: loadHistory()
+    };
+
+    const el = {
+      bestWpm: document.getElementById('bestWpm'),
+      historyBtn: document.getElementById('historyBtn'),
+      soundToggle: document.getElementById('soundToggle'),
+      soundLabel: document.getElementById('soundLabel'),
+      soundIcon: document.getElementById('soundIcon'),
+      themeToggle: document.getElementById('themeToggle'),
+      themeIcon: document.getElementById('themeIcon'),
+      vehiclePicker: document.getElementById('vehiclePicker'),
+      colorPicker: document.getElementById('colorPicker'),
+      modeSelect: document.getElementById('modeSelect'),
+      categorySelect: document.getElementById('categorySelect'),
+      livePosPill: document.getElementById('livePosPill'),
+      liveGapReadout: document.getElementById('liveGapReadout'),
+      trackMetaLabel: document.getElementById('trackMetaLabel'),
+      roadSurface: document.getElementById('roadSurface'),
+      roadMotionStrip: document.getElementById('roadMotionStrip'),
+      finishStrip: document.getElementById('finishStrip'),
+      exhaustLayer: document.getElementById('exhaustLayer'),
+      botLane: document.getElementById('botLane'),
+      laneSep: document.getElementById('laneSep'),
+      botSpeedLabel: document.getElementById('botSpeedLabel'),
+      botActor: document.getElementById('botActor'),
+      botRailFill: document.getElementById('botRailFill'),
+      playerActor: document.getElementById('playerActor'),
+      playerRailFill: document.getElementById('playerRailFill'),
+      startLightsLayer: document.getElementById('startLightsLayer'),
+      lightPods: [
+        document.getElementById('lightPod1'),
+        document.getElementById('lightPod2'),
+        document.getElementById('lightPod3')
+      ],
+      gantryLabel: document.getElementById('gantryLabel'),
+      resultCard: document.getElementById('resultCard'),
+      resultTitle: document.getElementById('resultTitle'),
+      resultSubtitle: document.getElementById('resultSubtitle'),
+      newRecordTag: document.getElementById('newRecordTag'),
+      playAgainBtn: document.getElementById('playAgainBtn'),
+      resWpm: document.getElementById('resWpm'),
+      resRawWpm: document.getElementById('resRawWpm'),
+      resAcc: document.getElementById('resAcc'),
+      resKeyStats: document.getElementById('resKeyStats'),
+      resTime: document.getElementById('resTime'),
+      resChars: document.getElementById('resChars'),
+      resConsistency: document.getElementById('resConsistency'),
+      resStreak: document.getElementById('resStreak'),
+      botLegendItem: document.getElementById('botLegendItem'),
+      chartSvgWrap: document.getElementById('chartSvgWrap'),
+      wpmStat: document.getElementById('wpmStat'),
+      accStat: document.getElementById('accStat'),
+      progressStat: document.getElementById('progressStat'),
+      timeStat: document.getElementById('timeStat'),
+      statusChip: document.getElementById('statusChip'),
+      statusText: document.getElementById('statusText'),
+      passageBox: document.getElementById('passageBox'),
+      typingField: document.getElementById('typingField'),
+      startBtn: document.getElementById('startBtn'),
+      newTextBtn: document.getElementById('newTextBtn'),
+      historyModal: document.getElementById('historyModal'),
+      historySummary: document.getElementById('historySummary'),
+      historyTableWrap: document.getElementById('historyTableWrap'),
+      closeHistoryBtn: document.getElementById('closeHistoryBtn'),
+      closeHistoryBtn2: document.getElementById('closeHistoryBtn2'),
+      clearHistoryBtn: document.getElementById('clearHistoryBtn'),
+      customModal: document.getElementById('customModal'),
+      customTextarea: document.getElementById('customTextarea'),
+      closeCustomBtn: document.getElementById('closeCustomBtn'),
+      cancelCustomBtn: document.getElementById('cancelCustomBtn'),
+      saveCustomBtn: document.getElementById('saveCustomBtn')
+    };
+
+    el.bestWpm.textContent = `${state.bestWpm} WPM`;
+
+    // ==============================
+    // RENDERING & POSITIONING
+    // ==============================
+    function applyVehicleType(type) {
+      state.vehicle = type;
+      localStorage.setItem('balap_ketik_vehicle', type);
+      el.vehiclePicker.querySelectorAll('.seg-item').forEach(b => {
+        b.classList.toggle('active', b.dataset.vehicle === type);
+      });
+      renderVehicles();
+    }
+
+    function applyVehicleColor(color) {
+      state.color = color;
+      localStorage.setItem('balap_ketik_color', color);
+      document.documentElement.style.setProperty('--vehicle-accent', color);
+      el.colorPicker.querySelectorAll('.swatch').forEach(s => {
+        s.classList.toggle('active', s.dataset.color === color);
+      });
+      renderVehicles();
+    }
+
+    function renderVehicles() {
+      const botColor = '#0d9488';
+      if (state.vehicle === 'car') {
+        el.playerActor.innerHTML = renderCarSVG(state.color, '#ffffff', 'player-wheel');
+        el.botActor.innerHTML = renderCarSVG(botColor, '#e2e8f0', 'bot-wheel');
+      } else {
+        el.playerActor.innerHTML = renderMotoSVG(state.color, '#f8fafc', 'player-wheel');
+        el.botActor.innerHTML = renderMotoSVG(botColor, '#cbd5e1', 'bot-wheel');
+      }
+      positionAllActors();
+    }
+
+    function updateModeLayout() {
+      const isSolo = state.mode === 'solo';
+      const isOnline = state.mode === 'online-rival';
+      el.botLane.classList.toggle('hidden', isSolo);
+      el.laneSep.classList.toggle('hidden', isSolo);
+
+      const speedMap = { 'bot-easy': 25, 'bot-normal': 45, 'bot-hard': 70 };
+      state.botWpm = speedMap[state.mode] || 0;
+      el.botSpeedLabel.textContent = isOnline
+        ? `${window.PlayLabSDK ? PlayLabSDK.p2Name : 'Lawan'} · Online`
+        : `${state.botWpm} WPM`;
+
+      const modeName = isSolo ? 'Latihan Solo' : (isOnline ? 'Duel Online Live' : `Lawan Bot ${state.botWpm} WPM`);
+      el.trackMetaLabel.textContent = `Sirkuit Ketik · ${modeName}`;
+      updateLiveTiming();
+    }
+
+    function updateLiveTiming() {
+      if (state.mode === 'solo') {
+        el.livePosPill.textContent = 'SOLO';
+        el.livePosPill.className = 'pos-pill p1';
+        el.liveGapReadout.textContent = `${Math.round(state.playerTarget * 100)}% lintasan`;
+        el.liveGapReadout.className = 'gap-readout';
+        return;
+      }
+
+      const diffPct = Math.round((state.playerTarget - state.botProg) * 100);
+      if (diffPct >= 0) {
+        el.livePosPill.textContent = 'P1';
+        el.livePosPill.className = 'pos-pill p1';
+        el.liveGapReadout.textContent = diffPct === 0 ? 'Sejajar' : `Unggul +${diffPct}%`;
+        el.liveGapReadout.className = 'gap-readout ahead';
+      } else {
+        el.livePosPill.textContent = 'P2';
+        el.livePosPill.className = 'pos-pill p2';
+        el.liveGapReadout.textContent = `Tertinggal ${diffPct}%`;
+        el.liveGapReadout.className = 'gap-readout behind';
+      }
+    }
+
+    function pickText() {
+      if (state.category === 'custom') {
+        const cleaned = state.customText.trim().replace(/\s+/g, ' ');
+        state.text = cleaned.length >= 10 ? cleaned : DEFAULT_CUSTOM_TEXT;
+        state.words = state.text.split(' ');
+        return;
+      }
+      const bank = TEXT_BANK[state.category] || TEXT_BANK.kalimat;
+      if (window.PlayLabSDK && PlayLabSDK.isMultiplayer()) {
+        state.text = bank[PlayLabSDK.seed % bank.length];
+        state.words = state.text.split(' ');
+        return;
+      }
+      let next = bank[Math.floor(Math.random() * bank.length)];
+      if (bank.length > 1 && next === state.text) {
+        next = bank[(bank.indexOf(next) + 1) % bank.length];
+      }
+      state.text = next;
+      state.words = next.split(' ');
+    }
+
+    function escapeHtml(s) {
+      return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+
+    function renderPassage() {
+      const val = el.typingField.value;
+      el.passageBox.innerHTML = state.words.map((word, idx) => {
+        if (idx < state.wordIdx) return `<span class="word done">${escapeHtml(word)}</span>`;
+        if (idx > state.wordIdx) return `<span class="word">${escapeHtml(word)}</span>`;
+
+        let hasMismatch = false;
+        let chars = '';
+        for (let i = 0; i < word.length; i++) {
+          const c = escapeHtml(word[i]);
+          if (i < val.length) {
+            if (!hasMismatch && val[i] === word[i]) {
+              chars += `<span class="char correct">${c}</span>`;
+            } else {
+              hasMismatch = true;
+              chars += `<span class="char wrong">${c}</span>`;
+            }
+          } else if (i === val.length) {
+            chars += `<span class="char current">${c}</span>`;
+          } else {
+            chars += `<span class="char pending">${c}</span>`;
+          }
+        }
+        return `<span class="word active" id="activeWord">${chars}</span>`;
+      }).join('');
+
+      const activeEl = document.getElementById('activeWord');
+      if (activeEl) {
+        const box = el.passageBox;
+        const wordTop = activeEl.offsetTop - box.offsetTop;
+        box.scrollTop = Math.max(0, wordTop - box.clientHeight / 2 + activeEl.offsetHeight / 2);
+      }
+    }
+
+    function setStatusChip(label, variant = '') {
+      el.statusText.textContent = label;
+      el.statusChip.className = 'status-chip' + (variant ? ` ${variant}` : '');
+    }
+
+    function positionActor(actorEl, railEl, progress, wheelSelector, wheelAngle) {
+      const roadW = el.roadSurface.clientWidth;
+      const actorW = actorEl.offsetWidth || 94;
+      const finishRight = parseFloat(getComputedStyle(el.finishStrip).right) || 24;
+      const startX = roadW <= 580 ? 10 : 14;
+      const endX = Math.max(startX + 24, roadW - finishRight - actorW);
+      const x = startX + progress * (endX - startX);
+
+      actorEl.style.left = `${x}px`;
+      railEl.style.width = `${Math.round(progress * 1000) / 10}%`;
+
+      actorEl.querySelectorAll(wheelSelector).forEach(w => {
+        w.style.transform = `rotate(${wheelAngle}deg)`;
+      });
+    }
+
+    function positionAllActors() {
+      positionActor(el.playerActor, el.playerRailFill, state.playerVisual, '.player-wheel', state.playerWheel);
+      positionActor(el.botActor, el.botRailFill, state.botProg, '.bot-wheel', state.botWheel);
+    }
+
+    function spawnExhaust(actorEl) {
+      const roadRect = el.roadSurface.getBoundingClientRect();
+      const actorRect = actorEl.getBoundingClientRect();
+      const dot = document.createElement('div');
+      dot.className = 'exhaust-dot';
+      dot.style.width = '7px';
+      dot.style.height = '7px';
+      dot.style.left = `${actorRect.left - roadRect.left + 6}px`;
+      dot.style.top = `${actorRect.top - roadRect.top + actorRect.height - 11}px`;
+      el.exhaustLayer.appendChild(dot);
+      setTimeout(() => dot.remove(), 420);
+    }
+
+    function computeMetrics() {
+      const now = state.endTime || performance.now();
+      const elapsedSec = state.startTime ? Math.max(0.1, (now - state.startTime) / 1000) : 0;
+      const elapsedMin = elapsedSec / 60;
+      const correctChars = Math.round(state.playerTarget * state.text.length);
+      const wpm = state.startTime ? Math.round((correctChars / 5) / elapsedMin) : 0;
+      const rawWpm = state.startTime ? Math.round((state.totalKeys / 5) / elapsedMin) : 0;
+      const acc = state.totalKeys === 0
+        ? 100
+        : Math.max(0, Math.round(((state.totalKeys - state.wrongKeys) / state.totalKeys) * 100));
+
+      return { wpm, rawWpm, acc, elapsedSec, correctChars };
+    }
+
+    function updateTelemetry() {
+      const m = computeMetrics();
+      el.wpmStat.textContent = m.wpm;
+      el.accStat.textContent = `${m.acc}%`;
+      el.progressStat.textContent = `${Math.round(state.playerTarget * 100)}%`;
+      el.timeStat.textContent = `${m.elapsedSec.toFixed(1)}s`;
+      updateLiveTiming();
+      return m;
+    }
+
+    // ==============================
+    // POST-RACE SVG PERFORMANCE CHART
+    // ==============================
+    function renderPerformanceChart(samples, botWpm) {
+      const wrap = el.chartSvgWrap;
+      const isSolo = state.mode === 'solo';
+      el.botLegendItem.style.display = isSolo ? 'none' : 'inline-flex';
+
+      const pts = samples.length >= 2 ? samples : [
+        { t: 0, wpm: 0, err: false },
+        ...(samples.length === 1 ? samples : [{ t: 1, wpm: 0, err: false }])
+      ];
+
+      const W = 380;
+      const H = 104;
+      const padL = 28;
+      const padR = 10;
+      const padT = 10;
+      const padB = 18;
+      const plotW = W - padL - padR;
+      const plotH = H - padT - padB;
+
+      const maxT = Math.max(1, pts[pts.length - 1].t);
+      const peakSample = Math.max(...pts.map(p => p.wpm), isSolo ? 20 : botWpm);
+      const maxY = Math.max(30, Math.ceil((peakSample * 1.15) / 10) * 10);
+
+      const xOf = (t) => padL + (t / maxT) * plotW;
+      const yOf = (v) => padT + plotH - (Math.min(maxY, Math.max(0, v)) / maxY) * plotH;
+
+      const linePoints = pts.map(p => `${xOf(p.t).toFixed(1)},${yOf(p.wpm).toFixed(1)}`).join(' ');
+      const areaPoints = `${xOf(pts[0].t).toFixed(1)},${(padT + plotH).toFixed(1)} ${linePoints} ${xOf(pts[pts.length - 1].t).toFixed(1)},${(padT + plotH).toFixed(1)}`;
+
+      const botLineY = yOf(botWpm).toFixed(1);
+      const botSvg = !isSolo
+        ? `<line x1="${padL}" y1="${botLineY}" x2="${W - padR}" y2="${botLineY}" stroke="#14b8a6" stroke-width="1.4" stroke-dasharray="4 3" opacity="0.85" />`
+        : '';
+
+      const errDots = pts
+        .filter(p => p.err)
+        .map(p => `<circle cx="${xOf(p.t).toFixed(1)}" cy="${yOf(p.wpm).toFixed(1)}" r="3.2" fill="var(--rose)" stroke="var(--surface)" stroke-width="1.2" />`)
+        .join('');
+
+      const midY = Math.round(maxY / 2);
+
+      wrap.innerHTML = `
+        <svg viewBox="0 0 ${W} ${H}" width="100%" height="100%" preserveAspectRatio="none" style="display:block;overflow:visible;">
+          <defs>
+            <linearGradient id="wpmFillGrad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="var(--primary)" stop-opacity="0.26" />
+              <stop offset="100%" stop-color="var(--primary)" stop-opacity="0.01" />
+            </linearGradient>
+          </defs>
+          <!-- Grid lines -->
+          <line x1="${padL}" y1="${padT}" x2="${W - padR}" y2="${padT}" stroke="var(--border)" stroke-width="1" />
+          <line x1="${padL}" y1="${yOf(midY).toFixed(1)}" x2="${W - padR}" y2="${yOf(midY).toFixed(1)}" stroke="var(--border)" stroke-width="1" stroke-dasharray="2 3" />
+          <line x1="${padL}" y1="${padT + plotH}" x2="${W - padR}" y2="${padT + plotH}" stroke="var(--border)" stroke-width="1" />
+          <!-- Y Labels -->
+          <text x="${padL - 5}" y="${padT + 3}" text-anchor="end" font-size="9" fill="var(--text-muted)" font-family="var(--font-mono)">${maxY}</text>
+          <text x="${padL - 5}" y="${(yOf(midY) + 3).toFixed(1)}" text-anchor="end" font-size="9" fill="var(--text-muted)" font-family="var(--font-mono)">${midY}</text>
+          <text x="${padL - 5}" y="${padT + plotH + 3}" text-anchor="end" font-size="9" fill="var(--text-muted)" font-family="var(--font-mono)">0</text>
+          <!-- X Labels -->
+          <text x="${padL}" y="${H - 3}" text-anchor="start" font-size="9" fill="var(--text-muted)" font-family="var(--font-mono)">0s</text>
+          <text x="${(padL + plotW / 2).toFixed(1)}" y="${H - 3}" text-anchor="middle" font-size="9" fill="var(--text-muted)" font-family="var(--font-mono)">${(maxT / 2).toFixed(0)}s</text>
+          <text x="${W - padR}" y="${H - 3}" text-anchor="end" font-size="9" fill="var(--text-muted)" font-family="var(--font-mono)">${maxT.toFixed(1)}s</text>
+          <!-- Bot Pace Line -->
+          ${botSvg}
+          <!-- Area & WPM Line -->
+          <polygon points="${areaPoints}" fill="url(#wpmFillGrad)" />
+          <polyline points="${linePoints}" fill="none" stroke="var(--primary)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
+          <!-- Error Markers -->
+          ${errDots}
+        </svg>
+      `;
+    }
+
+    function computeConsistency(samples) {
+      const vals = samples.map(s => s.wpm).filter(v => v > 0);
+      if (vals.length < 2) return 100;
+      const mean = vals.reduce((a, b) => a + b, 0) / vals.length;
+      if (mean <= 0) return 100;
+      const variance = vals.reduce((a, b) => a + Math.pow(b - mean, 2), 0) / vals.length;
+      const cv = Math.sqrt(variance) / mean;
+      return Math.max(0, Math.min(100, Math.round((1 - cv) * 100)));
+    }
+
+    // ==============================
+    // RACE LIFECYCLE
+    // ==============================
+    function clearCountdown() {
+      state.countdownTimers.forEach(t => clearTimeout(t));
+      state.countdownTimers = [];
+      el.lightPods.forEach(p => p.className = 'light-pod');
+      el.startLightsLayer.classList.remove('visible');
+    }
+
+    function resetRace(keepText = false) {
+      clearCountdown();
+      cancelAnimationFrame(state.rafId);
+
+      if (!keepText || !state.text) pickText();
+
+      state.status = 'idle';
+      state.wordIdx = 0;
+      state.completedChars = 0;
+      state.totalKeys = 0;
+      state.wrongKeys = 0;
+      state.prevVal = '';
+      state.streak = 0;
+      state.maxStreak = 0;
+      state.startTime = null;
+      state.endTime = null;
+      state.playerTarget = 0;
+      state.playerVisual = 0;
+      state.playerWheel = 0;
+      state.roadOffset = 0;
+      state.botProg = 0;
+      state.botWheel = 0;
+      state.winner = null;
+      state.samples = [];
+      state.lastSampleSec = 0;
+      state.errInBucket = false;
+
+      el.typingField.value = '';
+      el.typingField.disabled = false;
+      el.typingField.classList.remove('has-error');
+      el.typingField.placeholder = 'Langsung ketik kata pertama atau klik Mulai...';
+      el.playerActor.classList.remove('has-brake', 'braking');
+      el.resultCard.classList.remove('visible', 'lost');
+      el.newRecordTag.classList.remove('show');
+      el.startBtn.textContent = 'Mulai';
+      el.roadMotionStrip.style.backgroundPositionX = '0px';
+
+      setStatusChip('Siap');
+      renderPassage();
+      positionAllActors();
+      updateTelemetry();
+    }
+
+    function startCountdown() {
+      if (state.status === 'countdown') return;
+      resetRace(true);
+      state.status = 'countdown';
+      el.typingField.disabled = true;
+      el.startLightsLayer.classList.add('visible');
+      el.gantryLabel.textContent = 'BERSIAP';
+      setStatusChip('Lampu Start...');
+
+      const schedule = [
+        { delay: 80, fn: () => { el.lightPods[0].classList.add('red'); sfx.light(false); } },
+        { delay: 680, fn: () => { el.lightPods[1].classList.add('red'); sfx.light(false); } },
+        { delay: 1280, fn: () => { el.lightPods[2].classList.add('red'); sfx.light(false); } },
+        { delay: 1920, fn: () => {
+          el.lightPods.forEach(p => { p.classList.remove('red'); p.classList.add('green'); });
+          el.gantryLabel.textContent = 'MULAI!';
+          sfx.light(true);
+        }},
+        { delay: 2260, fn: () => {
+          el.startLightsLayer.classList.remove('visible');
+          beginRace();
+        }}
+      ];
+
+      state.countdownTimers = schedule.map(item => setTimeout(item.fn, item.delay));
+    }
+
+    function beginRace() {
+      state.status = 'racing';
+      state.startTime = performance.now();
+      state.samples = [{ t: 0, wpm: 0, err: false }];
+      state.lastSampleSec = 0;
+      el.typingField.disabled = false;
+      el.typingField.placeholder = 'Ketik kata yang disorot...';
+      el.typingField.focus();
+      el.startBtn.textContent = 'Ulangi';
+      setStatusChip('Berjalan', 'racing');
+
+      let lastTs = performance.now();
+      function frame(now) {
+        if (state.status !== 'racing') return;
+        const dt = Math.min(0.1, (now - lastTs) / 1000);
+        lastTs = now;
+
+        // Smooth vehicle motion
+        const prev = state.playerVisual;
+        state.playerVisual += (state.playerTarget - state.playerVisual) * Math.min(1, dt * 11);
+        const delta = state.playerVisual - prev;
+        if (delta > 0.00012) {
+          state.playerWheel += delta * 2600;
+          state.roadOffset -= delta * 420;
+          el.roadMotionStrip.style.backgroundPositionX = `${state.roadOffset.toFixed(1)}px`;
+        }
+        positionActor(el.playerActor, el.playerRailFill, state.playerVisual, '.player-wheel', state.playerWheel);
+
+        // Bot movement (disabled in solo and online-rival where peer drives top lane!)
+        if (state.mode !== 'solo' && state.mode !== 'online-rival' && state.botProg < 1) {
+          const charsPerSec = (state.botWpm * 5) / 60;
+          const naturalPace = 0.94 + 0.12 * Math.sin(now / 750);
+          const step = (charsPerSec * naturalPace * dt) / state.text.length;
+          state.botProg = Math.min(1, state.botProg + step);
+          state.botWheel += step * 2600;
+          positionActor(el.botActor, el.botRailFill, state.botProg, '.bot-wheel', state.botWheel);
+
+          if (state.botProg >= 1 && !state.winner) {
+            state.winner = 'bot';
+            finishRace();
+            return;
+          }
+        }
+
+        const metrics = updateTelemetry();
+
+        if (window.PlayLabSDK && PlayLabSDK.isMultiplayer() && (!state._lastMpSend || now - state._lastMpSend > 180)) {
+          state._lastMpSend = now;
+          PlayLabSDK.reportProgress({
+            score: metrics.wpm,
+            progress: Math.round(state.playerTarget * 100),
+            detail: `${metrics.wpm} WPM · ${metrics.acc}%`,
+            finished: false
+          });
+        }
+
+        // Sample WPM every 1 second for post-race chart
+        const secInt = Math.floor(metrics.elapsedSec);
+        if (secInt > state.lastSampleSec) {
+          state.lastSampleSec = secInt;
+          state.samples.push({ t: Number(metrics.elapsedSec.toFixed(1)), wpm: metrics.wpm, err: state.errInBucket });
+          state.errInBucket = false;
+        }
+
+        state.rafId = requestAnimationFrame(frame);
+      }
+      state.rafId = requestAnimationFrame(frame);
+    }
+
+    function finishRace() {
+      state.status = 'finished';
+      state.endTime = performance.now();
+      cancelAnimationFrame(state.rafId);
+
+      if (state.winner === 'player') {
+        state.playerVisual = 1;
+        positionActor(el.playerActor, el.playerRailFill, 1, '.player-wheel', state.playerWheel + 140);
+      }
+
+      el.typingField.disabled = true;
+      el.playerActor.classList.remove('has-brake');
+      const m = updateTelemetry();
+
+      state.samples.push({ t: Number(m.elapsedSec.toFixed(1)), wpm: m.wpm, err: state.errInBucket });
+      const consistency = computeConsistency(state.samples);
+
+      const isSolo = state.mode === 'solo';
+      const playerWon = state.winner === 'player';
+
+      let isNewRecord = false;
+      if (playerWon && m.wpm > state.bestWpm) {
+        state.bestWpm = m.wpm;
+        localStorage.setItem('balap_ketik_best_wpm', String(m.wpm));
+        el.bestWpm.textContent = `${m.wpm} WPM`;
+        isNewRecord = true;
+      }
+
+      // Save to history
+      const recordEntry = {
+        date: new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }),
+        mode: isSolo ? 'Solo' : `Bot ${state.botWpm}`,
+        vehicle: state.vehicle === 'car' ? 'Mobil' : 'Motor',
+        wpm: m.wpm,
+        acc: m.acc,
+        time: m.elapsedSec.toFixed(1),
+        won: playerWon
+      };
+      state.history.unshift(recordEntry);
+      saveHistory(state.history);
+
+      // Populate Result Analytics Card
+      el.resultCard.classList.add('visible');
+      el.resultCard.classList.toggle('lost', !playerWon);
+      el.newRecordTag.classList.toggle('show', isNewRecord);
+
+      if (playerWon) {
+        el.resultTitle.textContent = isSolo ? 'Lintasan Selesai' : 'Anda Menang Balapan';
+        el.resultSubtitle.textContent = isSolo
+          ? 'Sesi latihan selesai. Lihat detail performa Anda di bawah.'
+          : `Anda finis lebih dulu melawan Bot (${state.botWpm} WPM).`;
+        setStatusChip('Finis', 'done');
+      } else {
+        el.resultTitle.textContent = 'Lawan Mencapai Finis Lebih Dulu';
+        el.resultSubtitle.textContent = `Progres akhir ${Math.round(state.playerTarget * 100)}% — tingkatkan ritme untuk menyalip Bot.`;
+        setStatusChip('Selesai');
+      }
+
+      el.resWpm.textContent = `${m.wpm} WPM`;
+      el.resRawWpm.textContent = `Raw: ${m.rawWpm} WPM`;
+      el.resAcc.textContent = `${m.acc}%`;
+      el.resKeyStats.textContent = `${Math.max(0, state.totalKeys - state.wrongKeys)} benar / ${state.wrongKeys} salah`;
+      el.resTime.textContent = `${m.elapsedSec.toFixed(1)}s`;
+      el.resChars.textContent = `${m.correctChars} / ${state.text.length} karakter`;
+      el.resConsistency.textContent = `${consistency}%`;
+      el.resStreak.textContent = `Streak maks: ${state.maxStreak} kata`;
+
+      renderPerformanceChart(state.samples, state.botWpm);
+      sfx.finish(playerWon);
+    }
+
+    // ==============================
+    // TYPING HANDLER
+    // ==============================
+    el.typingField.addEventListener('input', () => {
+      if (state.status === 'idle') beginRace();
+      if (state.status !== 'racing') return;
+
+      const val = el.typingField.value;
+      const targetWord = state.words[state.wordIdx];
+      const isLast = state.wordIdx === state.words.length - 1;
+      const expected = isLast ? targetWord : targetWord + ' ';
+
+      if (val.length > state.prevVal.length) {
+        const added = val.length - state.prevVal.length;
+        state.totalKeys += added;
+        if (!expected.startsWith(val)) {
+          state.wrongKeys += added;
+          state.streak = 0;
+          state.errInBucket = true;
+          sfx.error();
+          el.playerActor.classList.remove('braking');
+          void el.playerActor.offsetWidth;
+          el.playerActor.classList.add('braking');
+        } else {
+          sfx.key();
+        }
+      }
+      state.prevVal = val;
+
+      const valid = expected.startsWith(val);
+      el.typingField.classList.toggle('has-error', !valid);
+      el.playerActor.classList.toggle('has-brake', !valid);
+      setStatusChip(valid ? 'Berjalan' : 'Perbaiki ketikan', valid ? 'racing' : 'error');
+
+      if (!isLast && val === targetWord + ' ') {
+        state.completedChars += targetWord.length + 1;
+        state.wordIdx++;
+        state.streak++;
+        state.maxStreak = Math.max(state.maxStreak, state.streak);
+        el.typingField.value = '';
+        state.prevVal = '';
+        el.typingField.classList.remove('has-error');
+        el.playerActor.classList.remove('has-brake');
+        state.playerTarget = state.completedChars / state.text.length;
+        sfx.word();
+        spawnExhaust(el.playerActor);
+        renderPassage();
+        return;
+      }
+
+      if (isLast && val === targetWord) {
+        state.completedChars = state.text.length;
+        state.wordIdx = state.words.length;
+        state.streak++;
+        state.maxStreak = Math.max(state.maxStreak, state.streak);
+        el.typingField.value = '';
+        state.prevVal = '';
+        state.playerTarget = 1;
+        state.winner = 'player';
+        spawnExhaust(el.playerActor);
+        renderPassage();
+        finishRace();
+        return;
+      }
+
+      let matched = 0;
+      while (matched < val.length && matched < targetWord.length && val[matched] === targetWord[matched]) {
+        matched++;
+      }
+      if (valid && matched > 0) {
+        state.playerTarget = Math.min(1, (state.completedChars + matched) / state.text.length);
+      }
+
+      renderPassage();
+    });
+
+    el.typingField.addEventListener('paste', (e) => e.preventDefault());
+    el.passageBox.addEventListener('click', () => {
+      if (!el.typingField.disabled) el.typingField.focus();
+    });
+
+    // ==============================
+    // MODALS (HISTORY & CUSTOM TEXT)
+    // ==============================
+    function isAnyModalOpen() {
+      return el.historyModal.classList.contains('open')
+        || el.customModal.classList.contains('open')
+        || document.getElementById('guideModal').classList.contains('open');
+    }
+
+    function openHistoryModal() {
+      const list = state.history;
+      const total = list.length;
+      const avgWpm = total ? Math.round(list.reduce((a, b) => a + b.wpm, 0) / total) : 0;
+      const avgAcc = total ? Math.round(list.reduce((a, b) => a + b.acc, 0) / total) : 0;
+      const wins = list.filter(r => r.won).length;
+      const winRate = total ? Math.round((wins / total) * 100) : 0;
+
+      el.historySummary.innerHTML = `
+        <div class="summary-tile"><strong>${total}</strong><span>Balapan</span></div>
+        <div class="summary-tile"><strong>${avgWpm}</strong><span>Rata-rata WPM</span></div>
+        <div class="summary-tile"><strong>${avgAcc}%</strong><span>Rata-rata Akurasi</span></div>
+        <div class="summary-tile"><strong>${winRate}%</strong><span>Finis / Menang</span></div>
+      `;
+
+      if (!total) {
+        el.historyTableWrap.innerHTML = `<div class="history-empty">Belum ada riwayat balapan. Selesaikan satu lintasan untuk melihat statistik Anda.</div>`;
+      } else {
+        const rows = list.map(r => `
+          <tr>
+            <td>${escapeHtml(r.date)}</td>
+            <td>${escapeHtml(r.mode)}</td>
+            <td>${escapeHtml(r.vehicle)}</td>
+            <td><strong>${r.wpm}</strong> WPM</td>
+            <td>${r.acc}%</td>
+            <td style="color:${r.won ? 'var(--emerald)' : 'var(--rose)'};font-weight:600;">${r.won ? 'Finis' : 'Kalah'}</td>
+          </tr>
+        `).join('');
+        el.historyTableWrap.innerHTML = `
+          <table class="history-table">
+            <thead>
+              <tr><th>Waktu</th><th>Mode</th><th>Kendaraan</th><th>Kecepatan</th><th>Akurasi</th><th>Hasil</th></tr>
+            </thead>
+            <tbody>${rows}</tbody>
+          </table>
+        `;
+      }
+
+      el.historyModal.classList.add('open');
+    }
+
+    function closeHistoryModal() {
+      el.historyModal.classList.remove('open');
+    }
+
+    function openCustomModal() {
+      el.customTextarea.value = state.customText;
+      el.customModal.classList.add('open');
+      setTimeout(() => el.customTextarea.focus(), 50);
+    }
+
+    function closeCustomModal(revertSelect = false) {
+      el.customModal.classList.remove('open');
+      if (revertSelect && state.prevCategory !== 'custom') {
+        state.category = state.prevCategory;
+        el.categorySelect.value = state.category;
+      }
+    }
+
+    // ==============================
+    // GLOBAL SHORTCUTS & UI EVENTS
+    // ==============================
+    document.addEventListener('keydown', (e) => {
+      if (isAnyModalOpen()) {
+        if (e.key === 'Escape') {
+          closeHistoryModal();
+          closeCustomModal(true);
+          closeGuideModal();
+        }
+        return;
+      }
+
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        resetRace(true);
+        el.typingField.focus();
+      } else if (e.key === 'Tab') {
+        e.preventDefault();
+        resetRace(false);
+        el.typingField.focus();
+      }
+    });
+
+    el.vehiclePicker.addEventListener('click', (e) => {
+      const btn = e.target.closest('.seg-item');
+      if (!btn) return;
+      applyVehicleType(btn.dataset.vehicle);
+    });
+
+    el.colorPicker.addEventListener('click', (e) => {
+      const swatch = e.target.closest('.swatch');
+      if (!swatch) return;
+      applyVehicleColor(swatch.dataset.color);
+    });
+
+    el.modeSelect.addEventListener('change', () => {
+      state.mode = el.modeSelect.value;
+      updateModeLayout();
+      resetRace(true);
+    });
+
+    el.categorySelect.addEventListener('change', () => {
+      const val = el.categorySelect.value;
+      if (val === 'custom') {
+        state.prevCategory = state.category;
+        state.category = 'custom';
+        openCustomModal();
+        return;
+      }
+      state.category = val;
+      resetRace(false);
+    });
+
+    el.startBtn.addEventListener('click', startCountdown);
+    el.newTextBtn.addEventListener('click', () => {
+      if (state.category === 'custom') {
+        openCustomModal();
+        return;
+      }
+      resetRace(false);
+      el.typingField.focus();
+    });
+    el.playAgainBtn.addEventListener('click', () => {
+      resetRace(false);
+      startCountdown();
+    });
+
+    // History modal events
+    el.historyBtn.addEventListener('click', openHistoryModal);
+    el.closeHistoryBtn.addEventListener('click', closeHistoryModal);
+    el.closeHistoryBtn2.addEventListener('click', closeHistoryModal);
+    el.historyModal.addEventListener('click', (e) => {
+      if (e.target === el.historyModal) closeHistoryModal();
+    });
+    el.clearHistoryBtn.addEventListener('click', () => {
+      state.history = [];
+      state.bestWpm = 0;
+      localStorage.removeItem('balap_ketik_history');
+      localStorage.removeItem('balap_ketik_best_wpm');
+      el.bestWpm.textContent = '0 WPM';
+      openHistoryModal();
+    });
+
+    // Custom text modal events
+    el.closeCustomBtn.addEventListener('click', () => closeCustomModal(true));
+    el.cancelCustomBtn.addEventListener('click', () => {
+      state.category = state.prevCategory;
+      el.categorySelect.value = state.category;
+      closeCustomModal(false);
+    });
+    el.customModal.addEventListener('click', (e) => {
+      if (e.target === el.customModal) closeCustomModal(true);
+    });
+    el.saveCustomBtn.addEventListener('click', () => {
+      const cleaned = el.customTextarea.value.trim().replace(/\s+/g, ' ');
+      if (cleaned.split(' ').length < 3) {
+        el.customTextarea.focus();
+        return;
+      }
+      state.customText = cleaned;
+      localStorage.setItem('balap_ketik_custom_text', cleaned);
+      closeCustomModal(false);
+      resetRace(false);
+      el.typingField.focus();
+    });
+
+    // Sound toggle
+    function syncSoundUI() {
+      el.soundLabel.textContent = soundEnabled ? 'Suara' : 'Bisu';
+      el.soundIcon.innerHTML = soundEnabled
+        ? '<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/>'
+        : '<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/>';
+    }
+    syncSoundUI();
+
+    el.soundToggle.addEventListener('click', () => {
+      soundEnabled = !soundEnabled;
+      localStorage.setItem('balap_ketik_sound', soundEnabled ? 'on' : 'off');
+      syncSoundUI();
+    });
+
+    // Theme toggle
+    function applyTheme(theme) {
+      document.documentElement.setAttribute('data-theme', theme);
+      localStorage.setItem('balap_ketik_theme', theme);
+      el.themeIcon.innerHTML = theme === 'dark'
+        ? '<circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/>'
+        : '<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>';
+    }
+    applyTheme(localStorage.getItem('balap_ketik_theme') || 'light');
+
+    el.themeToggle.addEventListener('click', () => {
+      const current = document.documentElement.getAttribute('data-theme');
+      applyTheme(current === 'dark' ? 'light' : 'dark');
+    });
+
+    if (window.ResizeObserver) {
+      new ResizeObserver(() => positionAllActors()).observe(el.roadSurface);
+    }
+    window.addEventListener('resize', positionAllActors);
+
+    // ==============================
+    // INIT & STUDIO SHELL BRIDGE
+    // ==============================
+    const urlParams = new URLSearchParams(window.location.search);
+    if (urlParams.get('embed') === '1') {
+      document.documentElement.classList.add('is-embedded');
+      const parentTheme = urlParams.get('theme');
+      if (parentTheme === 'dark' || parentTheme === 'light') applyTheme(parentTheme);
+    }
+
+    window.addEventListener('message', (e) => {
+      if (e.data && e.data.type === 'SET_THEME') {
+        applyTheme(e.data.theme);
+      }
+    });
+
+    function notifyParentStats() {
+      if (window.parent && window.parent !== window) {
+        window.parent.postMessage({
+          type: 'MODULE_STATS',
+          module: 'balap-ketik',
+          bestWpm: state.bestWpm,
+          races: state.history.length
+        }, '*');
+      }
+    }
+
+    const _origFinishRace = finishRace;
+    finishRace = function() {
+      _origFinishRace();
+      notifyParentStats();
+      if (window.PlayLabSDK && PlayLabSDK.isMultiplayer()) {
+        const m = computeMetrics();
+        PlayLabSDK.reportProgress({
+          score: m.wpm,
+          progress: Math.round(state.playerTarget * 100),
+          detail: `${m.wpm} WPM · ${m.acc}% · ${m.elapsedSec.toFixed(1)}s`,
+          finished: true,
+          won: state.winner === 'player'
+        });
+      }
+    };
+
+    // ==============================
+    // PRE-GAME EXPLANATION & TUTORIAL
+    // ==============================
+    const guideModal = document.getElementById('guideModal');
+    const guideBtn = document.getElementById('guideBtn');
+    const closeGuideBtn = document.getElementById('closeGuideBtn');
+    const tutStepBadge = document.getElementById('tutStepBadge');
+    const guideTitle = document.getElementById('guideTitle');
+    const tutBody = document.getElementById('tutBody');
+    const tutPrevBtn = document.getElementById('tutPrevBtn');
+    const tutNextBtn = document.getElementById('tutNextBtn');
+    const tutHideCheck = document.getElementById('tutHideCheck');
+
+    let tutStep = 0;
+
+    const TUT_STEPS = [
+      {
+        title: '1. Tentang Balap Ketik',
+        render: () => `
+          <p class="tut-lead">
+            <strong>Balap Ketik</strong> adalah game balapan berbasis kecepatan &amp; akurasi mengetik. Setiap huruf yang Anda ketik dengan benar akan menggerakkan <strong>Mobil</strong> atau <strong>Motor</strong> Anda melaju menuju garis finis!
+          </p>
+          <div class="tut-list">
+            <div class="tut-point">
+              <span class="tut-dot" style="background:var(--primary);"></span>
+              <span><strong>Kata Disorot Biru:</strong> Ketik kata yang sedang aktif di kotak input, lalu tekan <strong>Spasi</strong> untuk lanjut ke kata berikutnya.</span>
+            </div>
+            <div class="tut-point">
+              <span class="tut-dot" style="background:var(--rose);"></span>
+              <span><strong>Salah Ketik = Rem Aktif:</strong> Jika salah huruf, teks memerah dan lampu rem kendaraan menyala sampai Anda memperbaikinya dengan <strong>Backspace</strong>.</span>
+            </div>
+            <div class="tut-point">
+              <span class="tut-dot" style="background:var(--emerald);"></span>
+              <span><strong>Mulai Instan atau Lampu Start:</strong> Klik tombol <em>Mulai</em> untuk hitungan lampu start sirkuit, atau langsung ketik kata pertama untuk langsung tancap gas.</span>
+            </div>
+          </div>
+        `
+      },
+      {
+        title: '2. Coba Langsung: Gerakkan Mobil',
+        render: () => `
+          <p class="tut-lead">
+            Coba ketik kata <strong style="font-family:var(--font-mono);color:var(--primary);">melaju</strong> di kolom bawah ini dan lihat mobil bergerak menuju garis finis!
+          </p>
+          <div class="tut-visual">
+            <div class="tut-mini-road">
+              <div class="tut-mini-finish"></div>
+              <div class="tut-mini-car" id="tutMiniCar">${renderCarSVG(state.color, '#ffffff', 'demo-w')}</div>
+            </div>
+            <div class="tut-demo-row">
+              <input type="text" class="tut-demo-input" id="tutDemoInput" placeholder="Ketik: melaju" autocomplete="off" spellcheck="false" />
+            </div>
+            <p class="helper-note" id="tutDemoStatus">Ketik huruf demi huruf: <strong>m-e-l-a-j-u</strong></p>
+          </div>
+        `
+      },
+      {
+        title: '3. Mode, Grafik & Pintasan',
+        render: () => `
+          <p class="tut-lead">
+            Sesuaikan latihan sesuai target kecepatan Anda sebelum memulai balapan:
+          </p>
+          <div class="tut-list">
+            <div class="tut-point">
+              <span class="tut-dot" style="background:var(--primary);"></span>
+              <span><strong>Lawan Bot atau Solo:</strong> Pilih lawan Bot 25 WPM (Santai), 45 WPM (Normal), 70 WPM (Pro), atau mode Latihan Solo.</span>
+            </div>
+            <div class="tut-point">
+              <span class="tut-dot" style="background:var(--amber);"></span>
+              <span><strong>Kategori &amp; Teks Kustom:</strong> Latihan dengan Kalimat Indonesia, Kata Acak, Kode &amp; Teknis, atau tempel paragraf sendiri lewat <em>Teks Kustom</em>.</span>
+            </div>
+            <div class="tut-point">
+              <span class="tut-dot" style="background:var(--emerald);"></span>
+              <span><strong>Grafik WPM &amp; Pintasan PC:</strong> Setelah finis, pantau grafik WPM per detik &amp; riwayat rekor. Gunakan <span class="kbd">Esc</span> untuk ulangi cepat dan <span class="kbd">Tab</span> untuk ganti teks.</span>
+            </div>
+          </div>
+        `
+      }
+    ];
+
+    function renderTutStep() {
+      const s = TUT_STEPS[tutStep];
+      tutStepBadge.textContent = `${tutStep + 1} / ${TUT_STEPS.length}`;
+      guideTitle.textContent = s.title;
+      tutBody.innerHTML = s.render();
+      tutPrevBtn.style.visibility = tutStep === 0 ? 'hidden' : 'visible';
+      tutNextBtn.textContent = tutStep === TUT_STEPS.length - 1 ? 'Mulai Bermain' : 'Lanjut';
+
+      const demoInput = document.getElementById('tutDemoInput');
+      if (demoInput) {
+        const target = 'melaju';
+        const carEl = document.getElementById('tutMiniCar');
+        const statusEl = document.getElementById('tutDemoStatus');
+        setTimeout(() => demoInput.focus(), 60);
+        demoInput.addEventListener('input', () => {
+          const val = demoInput.value.toLowerCase();
+          if (target.startsWith(val)) {
+            const pct = val.length / target.length;
+            const maxSlide = Math.max(80, carEl.parentElement.clientWidth - 106);
+            carEl.style.transform = `translateX(${Math.round(pct * maxSlide)}px)`;
+            demoInput.style.borderColor = pct === 1 ? 'var(--emerald)' : 'var(--primary)';
+            statusEl.innerHTML = pct === 1
+              ? '<strong style="color:var(--emerald);">Sempurna! Mobil sampai di garis finis. Anda siap balapan!</strong>'
+              : `Bagus! Progres ${Math.round(pct * 100)}% — lanjutkan mengetik <strong>${target}</strong>.`;
+          } else {
+            demoInput.style.borderColor = 'var(--rose)';
+            statusEl.innerHTML = '<strong style="color:var(--rose);">Ada huruf salah! Tekan Backspace untuk memperbaiki.</strong>';
+          }
+        });
+      }
+    }
+
+    function openGuideModal() {
+      tutStep = 0;
+      tutHideCheck.checked = localStorage.getItem('balap_ketik_hide_guide') === '1';
+      renderTutStep();
+      guideModal.classList.add('open');
+    }
+
+    function closeGuideModal() {
+      if (tutHideCheck.checked) localStorage.setItem('balap_ketik_hide_guide', '1');
+      else localStorage.removeItem('balap_ketik_hide_guide');
+      guideModal.classList.remove('open');
+      if (!el.typingField.disabled) el.typingField.focus();
+    }
+
+    guideBtn.addEventListener('click', openGuideModal);
+    closeGuideBtn.addEventListener('click', closeGuideModal);
+    guideModal.addEventListener('click', (e) => {
+      if (e.target === guideModal) closeGuideModal();
+    });
+    tutPrevBtn.addEventListener('click', () => {
+      if (tutStep > 0) { tutStep--; renderTutStep(); }
+    });
+    tutNextBtn.addEventListener('click', () => {
+      if (tutStep < TUT_STEPS.length - 1) { tutStep++; renderTutStep(); }
+      else closeGuideModal();
+    });
+
+    if (window.PlayLabSDK) {
+      function syncMpBalap() {
+        if (PlayLabSDK.mode === 'online') {
+          state.mode = 'online-rival';
+          el.modeSelect.value = 'online-rival';
+        } else if (PlayLabSDK.mode === 'local') {
+          state.mode = 'solo';
+          el.modeSelect.value = 'solo';
+        }
+        updateModeLayout();
+        resetRace(false);
+      }
+      PlayLabSDK.on('config', syncMpBalap);
+      PlayLabSDK.on('rematch', () => resetRace(false));
+      PlayLabSDK.on('peer_live', (peer) => {
+        if (state.mode !== 'online-rival') return;
+        const nextProg = Math.max(0, Math.min(1, (peer.progress || 0) / 100));
+        if (nextProg > state.botProg) state.botWheel += (nextProg - state.botProg) * 2600;
+        state.botProg = nextProg;
+        positionActor(el.botActor, el.botRailFill, state.botProg, '.bot-wheel', state.botWheel);
+        if (peer.finished && state.status === 'racing' && !state.winner) {
+          state.winner = 'bot';
+          finishRace();
+        }
+      });
+      if (PlayLabSDK.isMultiplayer()) syncMpBalap();
+    }
+
+    applyVehicleType(state.vehicle);
+    applyVehicleColor(state.color);
+    updateModeLayout();
+    resetRace(false);
+    notifyParentStats();
+
+    if (localStorage.getItem('balap_ketik_hide_guide') !== '1') {
+      openGuideModal();
+    }
+  </script>
+</body>
+</html>

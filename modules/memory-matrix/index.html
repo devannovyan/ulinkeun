@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Memory Matrix — Latihan Memori Visual &amp; Pola</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --font-sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      --font-mono: "JetBrains Mono", Consolas, monospace;
+      --bg: #f1f5f9;
+      --surface: #ffffff;
+      --surface-soft: #f8fafc;
+      --border: #e2e8f0;
+      --border-strong: #cbd5e1;
+      --text: #0f172a;
+      --text-secondary: #475569;
+      --text-muted: #64748b;
+      --primary: #7c3aed;
+      --primary-hover: #6d28d9;
+      --primary-soft: #f5f3ff;
+      --emerald: #059669;
+      --rose: #e11d48;
+      --tile-idle: #e2e8f0;
+      --radius-lg: 16px;
+      --radius-md: 12px;
+      --radius-sm: 8px;
+      --shadow-sm: 0 4px 12px rgba(15, 23, 42, 0.06);
+      --shadow-md: 0 14px 32px rgba(15, 23, 42, 0.14);
+    }
+
+    [data-theme="dark"] {
+      --bg: #0f1218;
+      --surface: #161b24;
+      --surface-soft: #1c222e;
+      --border: #273041;
+      --border-strong: #374359;
+      --text: #f1f5f9;
+      --text-secondary: #cbd5e1;
+      --text-muted: #94a3b8;
+      --primary: #8b5cf6;
+      --primary-hover: #7c3aed;
+      --primary-soft: rgba(139, 92, 246, 0.18);
+      --tile-idle: #262f40;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: var(--font-sans); background: var(--bg); color: var(--text); min-height: 100vh; transition: background-color 0.2s, color 0.2s; }
+    .top-trim { height: 4px; background: linear-gradient(90deg, #7c3aed, #ec4899, #3b82f6); }
+    html.is-embedded .top-trim, html.is-embedded #themeToggle { display: none !important; }
+
+    .app { max-width: 700px; margin: 0 auto; padding: clamp(14px, 3vw, 24px) clamp(12px, 3vw, 20px) 44px; display: flex; flex-direction: column; gap: 15px; }
+    .topbar { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+    .brand { display: flex; align-items: center; gap: 11px; }
+    .brand-logo { width: 40px; height: 40px; border-radius: 10px; background: linear-gradient(135deg, #7c3aed, #ec4899); color: #fff; display: grid; place-items: center; box-shadow: 0 4px 12px rgba(124, 58, 237, 0.28); }
+    .brand-title { font-size: 1.2rem; font-weight: 800; }
+    .brand-sub { font-size: 0.78rem; color: var(--text-muted); }
+
+    .actions { display: flex; gap: 8px; }
+    .icon-btn { height: 36px; padding: 0 11px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface); color: var(--text-secondary); font-family: var(--font-sans); font-size: 0.8rem; font-weight: 600; cursor: pointer; }
+    .icon-btn:hover { color: var(--text); border-color: var(--border-strong); background: var(--surface-soft); }
+
+    .stats-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+    .stat-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-md); padding: 10px 12px; display: flex; flex-direction: column; box-shadow: var(--shadow-sm); }
+    .stat-card span { font-size: 0.68rem; font-weight: 700; text-transform: uppercase; color: var(--text-muted); letter-spacing: 0.04em; }
+    .stat-card strong { font-family: var(--font-mono); font-size: 1.15rem; font-weight: 800; }
+
+    .stage-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: clamp(14px, 2.5vw, 22px); box-shadow: var(--shadow-sm); display: flex; flex-direction: column; align-items: center; gap: 16px; }
+    .phase-banner { font-size: 0.88rem; font-weight: 700; padding: 7px 14px; border-radius: 999px; background: var(--primary-soft); color: var(--primary); text-align: center; }
+
+    .matrix-grid {
+      display: grid;
+      gap: 8px;
+      width: 100%;
+      max-width: 400px;
+      aspect-ratio: 1 / 1;
+      user-select: none;
+    }
+
+    .m-tile {
+      border-radius: 11px;
+      background: var(--tile-idle);
+      border: 2px solid transparent;
+      cursor: pointer;
+      transition: transform 0.14s ease, background-color 0.18s ease, box-shadow 0.18s ease;
+    }
+    .m-tile:hover:not(.locked) { transform: scale(1.03); border-color: var(--primary); }
+    .m-tile.locked { cursor: default; }
+    .m-tile.preview { background: linear-gradient(135deg, #7c3aed, #a855f7); box-shadow: 0 4px 14px rgba(124, 58, 237, 0.42); transform: scale(0.96); }
+    .m-tile.hit { background: linear-gradient(135deg, #059669, #10b981); box-shadow: 0 4px 12px rgba(16, 185, 129, 0.38); }
+    .m-tile.miss { background: #e11d48; animation: shake 0.24s ease; }
+    @keyframes shake { 0%,100%{transform:translateX(0)} 30%{transform:translateX(-5px)} 70%{transform:translateX(5px)} }
+
+    .btn { height: 40px; padding: 0 18px; border-radius: 8px; font-family: var(--font-sans); font-size: 0.85rem; font-weight: 700; cursor: pointer; border: 1px solid transparent; }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-primary:hover { background: var(--primary-hover); }
+
+    .modal-backdrop { position: fixed; inset: 0; background: rgba(15,23,42,0.58); backdrop-filter: blur(3px); display: none; align-items: center; justify-content: center; padding: 16px; z-index: 50; }
+    .modal-backdrop.open { display: flex; }
+    .modal-panel { width: 100%; max-width: 480px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); overflow: hidden; box-shadow: var(--shadow-md); }
+    .modal-head { display: flex; justify-content: space-between; align-items: center; padding: 14px 18px; border-bottom: 1px solid var(--border); background: var(--surface-soft); }
+    .modal-head h2 { font-size: 0.98rem; font-weight: 800; }
+    .modal-body { padding: 16px 18px; display: flex; flex-direction: column; gap: 10px; font-size: 0.85rem; color: var(--text-secondary); }
+    .modal-body strong { color: var(--text); }
+    .tut-point { display: flex; gap: 9px; padding: 9px 12px; border-radius: 8px; background: var(--surface-soft); border: 1px solid var(--border); font-size: 0.82rem; }
+    .tut-dot { width: 9px; height: 9px; border-radius: 50%; margin-top: 5px; flex-shrink: 0; }
+    .modal-foot { padding: 12px 18px; border-top: 1px solid var(--border); background: var(--surface-soft); display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
+    .optout { display: inline-flex; align-items: center; gap: 6px; font-size: 0.75rem; color: var(--text-muted); cursor: pointer; }
+
+    @media (max-width: 600px) { .brand-sub { display: none; } .stats-grid { grid-template-columns: repeat(2, 1fr); } }
+  </style>
+</head>
+<body>
+  <div class="top-trim"></div>
+  <main class="app">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-logo">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="3" width="7" height="7" rx="1.5" fill="currentColor"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5" fill="currentColor"/></svg>
+        </div>
+        <div>
+          <h1 class="brand-title">Memory Matrix</h1>
+          <p class="brand-sub">Ingat pola ubin yang menyala sejenak lalu ketuk kembali dengan akurat.</p>
+        </div>
+      </div>
+      <div class="actions">
+        <button id="guideBtn" class="icon-btn" type="button">Cara Main</button>
+        <button id="themeToggle" class="icon-btn" type="button">Tema</button>
+      </div>
+    </header>
+
+    <section class="stats-grid">
+      <div class="stat-card"><span>Level</span><strong id="levelVal">1</strong></div>
+      <div class="stat-card"><span>Skor</span><strong id="scoreVal">0</strong></div>
+      <div class="stat-card"><span>Nyawa</span><strong id="livesVal" style="color:var(--rose);">3 / 3</strong></div>
+      <div class="stat-card"><span>Rekor Level</span><strong id="bestVal">1</strong></div>
+    </section>
+
+    <section class="stage-card">
+      <div class="phase-banner" id="phaseBanner">Tekan Mulai untuk menampilkan pola level 1</div>
+      <div class="matrix-grid" id="matrixGrid"></div>
+      <button id="startBtn" class="btn btn-primary" type="button">Mulai Sesi</button>
+    </section>
+  </main>
+
+  <div class="modal-backdrop" id="guideModal" role="dialog" aria-modal="true">
+    <div class="modal-panel">
+      <div class="modal-head">
+        <h2>Panduan Memory Matrix</h2>
+        <button type="button" class="icon-btn" id="closeGuideBtn">&times;</button>
+      </div>
+      <div class="modal-body">
+        <p><strong>Memory Matrix</strong> melatih memori kerja spasial dan fokus visual Anda secara progresif dari grid 3&times;3 hingga 6&times;6.</p>
+        <div class="tut-point"><span class="tut-dot" style="background:#7c3aed;"></span><span><strong>1. Hafalkan Pola:</strong> Sejumlah ubin akan menyala ungu selama ~1.4 detik — ingat posisinya!</span></div>
+        <div class="tut-point"><span class="tut-dot" style="background:#059669;"></span><span><strong>2. Ketuk Ubin Benar:</strong> Setelah padam, ketuk semua ubin yang tadi menyala. Semuanya benar = naik level!</span></div>
+        <div class="tut-point"><span class="tut-dot" style="background:#e11d48;"></span><span><strong>3. Jaga 3 Nyawa:</strong> Salah mengetuk mengurangi 1 nyawa. Selesaikan level sebanyak mungkin untuk memecahkan rekor!</span></div>
+      </div>
+      <div class="modal-foot">
+        <label class="optout"><input type="checkbox" id="hideGuideChk" /><span>Jangan tampilkan otomatis</span></label>
+        <button type="button" class="btn btn-primary" id="startGuideBtn">Mulai Bermain</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="../../assets/module-mp.js"></script>
+  <script>
+    let level = 1, score = 0, lives = 3;
+    let bestLvl = Number(localStorage.getItem('mem_best_lvl') || 1);
+    let gridSize = 3, targets = new Set(), found = new Set(), phase = 'idle';
+    let timer = null;
+
+    const el = {
+      levelVal: document.getElementById('levelVal'),
+      scoreVal: document.getElementById('scoreVal'),
+      livesVal: document.getElementById('livesVal'),
+      bestVal: document.getElementById('bestVal'),
+      phaseBanner: document.getElementById('phaseBanner'),
+      matrixGrid: document.getElementById('matrixGrid'),
+      startBtn: document.getElementById('startBtn'),
+      guideModal: document.getElementById('guideModal'),
+      guideBtn: document.getElementById('guideBtn'),
+      closeGuideBtn: document.getElementById('closeGuideBtn'),
+      startGuideBtn: document.getElementById('startGuideBtn'),
+      hideGuideChk: document.getElementById('hideGuideChk'),
+      themeToggle: document.getElementById('themeToggle')
+    };
+
+    function getLevelSpec(l) {
+      if (l <= 2) return { size: 3, count: 2 + l };
+      if (l <= 5) return { size: 4, count: 3 + l };
+      if (l <= 9) return { size: 5, count: 4 + l };
+      return { size: 6, count: Math.min(18, 6 + l) };
+    }
+
+    function buildRound() {
+      clearTimeout(timer);
+      const spec = getLevelSpec(level);
+      gridSize = spec.size;
+      targets = new Set();
+      found = new Set();
+      while (targets.size < spec.count) targets.add(Math.floor(Math.random() * gridSize * gridSize));
+
+      phase = 'preview';
+      el.phaseBanner.textContent = `Hafalkan ${targets.size} ubin menyala...`;
+      el.startBtn.style.display = 'none';
+      renderBoard(true);
+
+      const showMs = Math.max(1050, 1550 - level * 35);
+      timer = setTimeout(() => {
+        phase = 'recall';
+        el.phaseBanner.textContent = `Ketuk ${targets.size} ubin yang tadi menyala (0 / ${targets.size})`;
+        if (window.PlayLabSDK) {
+      const resetMem = () => { clearTimeout(timer); level = 1; score = 0; lives = 3; phase = 'idle'; el.startBtn.style.display = 'inline-flex'; renderBoard(false); };
+      PlayLabSDK.on('rematch', resetMem);
+      PlayLabSDK.on('config', resetMem);
+    }
+
+    renderBoard(false);
+      }, showMs);
+    }
+
+    function renderBoard(showPreview) {
+      el.matrixGrid.style.gridTemplateColumns = `repeat(${gridSize}, 1fr)`;
+      el.matrixGrid.innerHTML = '';
+      for (let i = 0; i < gridSize * gridSize; i++) {
+        const d = document.createElement('div');
+        d.className = 'm-tile' + (phase !== 'recall' ? ' locked' : '');
+        d.dataset.i = i;
+        if (showPreview && targets.has(i)) d.classList.add('preview');
+        else if (found.has(i)) d.classList.add('hit');
+        el.matrixGrid.appendChild(d);
+      }
+      el.levelVal.textContent = level;
+      el.scoreVal.textContent = score;
+      el.livesVal.textContent = `${lives} / 3`;
+      el.bestVal.textContent = bestLvl;
+    }
+
+    el.matrixGrid.addEventListener('click', (e) => {
+      if (phase !== 'recall') return;
+      const tile = e.target.closest('.m-tile');
+      if (!tile) return;
+      const idx = Number(tile.dataset.i);
+      if (found.has(idx) || tile.classList.contains('miss')) return;
+
+      if (targets.has(idx)) {
+        found.add(idx);
+        tile.classList.add('hit');
+        score += 15 * level;
+        el.scoreVal.textContent = score;
+        el.phaseBanner.textContent = `Bagus! (${found.size} / ${targets.size})`;
+        if (window.PlayLabSDK && PlayLabSDK.isMultiplayer()) {
+          PlayLabSDK.reportProgress({ score, progress: Math.min(100, level * 12), detail: `Lvl ${level} · Skor ${score}` });
+        }
+
+        if (found.size === targets.size) {
+          phase = 'transition';
+          level++;
+          if (level > bestLvl) {
+            bestLvl = level;
+            localStorage.setItem('mem_best_lvl', String(bestLvl));
+            notifyParent();
+          }
+          el.phaseBanner.textContent = `Level selesai! Bersiap ke Level ${level}...`;
+          timer = setTimeout(buildRound, 850);
+        }
+      } else {
+        tile.classList.add('miss');
+        lives--;
+        el.livesVal.textContent = `${lives} / 3`;
+        if (lives <= 0) {
+          phase = 'over';
+          el.phaseBanner.textContent = `Sesi berakhir di Level ${level} · Skor ${score}`;
+          el.startBtn.textContent = 'Main Lagi';
+          el.startBtn.style.display = 'inline-flex';
+          // Reveal missed targets
+          el.matrixGrid.querySelectorAll('.m-tile').forEach(t => {
+            if (targets.has(Number(t.dataset.i)) && !found.has(Number(t.dataset.i))) t.classList.add('preview');
+          });
+          notifyParent();
+          if (window.PlayLabSDK && PlayLabSDK.isMultiplayer()) {
+            PlayLabSDK.reportProgress({ score, progress: 100, detail: `Lvl ${level} · Skor ${score}`, finished: true });
+          }
+        }
+      }
+    });
+
+    el.startBtn.addEventListener('click', () => {
+      level = 1; score = 0; lives = 3;
+      buildRound();
+    });
+
+    function openGuide() { el.hideGuideChk.checked = localStorage.getItem('mem_hide_guide') === '1'; el.guideModal.classList.add('open'); }
+    function closeGuide() {
+      if (el.hideGuideChk.checked) localStorage.setItem('mem_hide_guide', '1'); else localStorage.removeItem('mem_hide_guide');
+      el.guideModal.classList.remove('open');
+    }
+    el.guideBtn.addEventListener('click', openGuide);
+    el.closeGuideBtn.addEventListener('click', closeGuide);
+    el.startGuideBtn.addEventListener('click', closeGuide);
+    el.guideModal.addEventListener('click', (e) => { if (e.target === el.guideModal) closeGuide(); });
+
+    function applyTheme(t) { document.documentElement.setAttribute('data-theme', t); localStorage.setItem('mem_theme', t); }
+    applyTheme(localStorage.getItem('mem_theme') || 'light');
+    el.themeToggle.addEventListener('click', () => applyTheme(document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark'));
+
+    const params = new URLSearchParams(location.search);
+    if (params.get('embed') === '1') {
+      document.documentElement.classList.add('is-embedded');
+      if (params.get('theme')) applyTheme(params.get('theme'));
+    }
+    window.addEventListener('message', (e) => { if (e.data?.type === 'SET_THEME') applyTheme(e.data.theme); });
+    function notifyParent() { if (window.parent !== window) window.parent.postMessage({ type: 'MODULE_STATS', module: 'memory-matrix', bestLvl }, '*'); }
+
+    if (window.PlayLabSDK) {
+      const resetMem = () => { clearTimeout(timer); level = 1; score = 0; lives = 3; phase = 'idle'; el.startBtn.style.display = 'inline-flex'; renderBoard(false); };
+      PlayLabSDK.on('rematch', resetMem);
+      PlayLabSDK.on('config', resetMem);
+    }
+
+    renderBoard(false);
+    notifyParent();
+    if (localStorage.getItem('mem_hide_guide') !== '1') openGuide();
+  </script>
+</body>
+</html>

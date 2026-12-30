@@ -1,0 +1,430 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Sudoku Studio — Puzzle Logika 9×9</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --font-sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      --font-mono: "JetBrains Mono", Consolas, monospace;
+      --bg: #f1f5f9;
+      --surface: #ffffff;
+      --surface-soft: #f8fafc;
+      --border: #cbd5e1;
+      --border-strong: #334155;
+      --text: #0f172a;
+      --text-secondary: #475569;
+      --text-muted: #64748b;
+      --primary: #4f46e5;
+      --primary-hover: #4338ca;
+      --primary-soft: #eef2ff;
+      --cell-hl: #e0e7ff;
+      --cell-same: #c7d2fe;
+      --rose: #e11d48;
+      --rose-soft: #ffe4e6;
+      --emerald: #059669;
+      --radius-lg: 16px;
+      --radius-md: 12px;
+      --radius-sm: 8px;
+      --shadow-sm: 0 4px 12px rgba(15, 23, 42, 0.06);
+      --shadow-md: 0 14px 32px rgba(15, 23, 42, 0.14);
+    }
+
+    [data-theme="dark"] {
+      --bg: #0f1218;
+      --surface: #161b24;
+      --surface-soft: #1c222e;
+      --border: #2c3649;
+      --border-strong: #64748b;
+      --text: #f1f5f9;
+      --text-secondary: #cbd5e1;
+      --text-muted: #94a3b8;
+      --primary: #6366f1;
+      --primary-hover: #4f46e5;
+      --primary-soft: rgba(99, 102, 241, 0.22);
+      --cell-hl: rgba(99, 102, 241, 0.12);
+      --cell-same: rgba(99, 102, 241, 0.28);
+      --rose-soft: rgba(225, 29, 72, 0.22);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: var(--font-sans); background: var(--bg); color: var(--text); min-height: 100vh; transition: background-color 0.2s, color 0.2s; }
+    .top-trim { height: 4px; background: linear-gradient(90deg, #4f46e5, #2563eb, #06b6d4); }
+    html.is-embedded .top-trim, html.is-embedded #themeToggle { display: none !important; }
+
+    .app { max-width: 780px; margin: 0 auto; padding: clamp(14px, 3vw, 24px) clamp(12px, 3vw, 20px) 44px; display: flex; flex-direction: column; gap: 14px; }
+    .topbar { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+    .brand { display: flex; align-items: center; gap: 11px; }
+    .brand-logo { width: 40px; height: 40px; border-radius: 10px; background: linear-gradient(135deg, #4f46e5, #2563eb); color: #fff; display: grid; place-items: center; font-family: var(--font-mono); font-weight: 800; box-shadow: 0 4px 12px rgba(79, 70, 229, 0.28); }
+    .brand-title { font-size: 1.2rem; font-weight: 800; }
+    .brand-sub { font-size: 0.78rem; color: var(--text-muted); }
+
+    .actions { display: flex; gap: 8px; }
+    .icon-btn { height: 36px; padding: 0 11px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface); color: var(--text-secondary); font-family: var(--font-sans); font-size: 0.8rem; font-weight: 600; cursor: pointer; }
+    .icon-btn:hover { color: var(--text); background: var(--surface-soft); }
+
+    .toolbar { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-md); padding: 10px 14px; display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; box-shadow: var(--shadow-sm); }
+    .seg { display: inline-flex; background: var(--surface-soft); border: 1px solid var(--border); padding: 3px; border-radius: 8px; gap: 3px; }
+    .seg button { border: none; background: transparent; color: var(--text-secondary); height: 30px; padding: 0 10px; border-radius: 6px; font-family: var(--font-sans); font-size: 0.78rem; font-weight: 600; cursor: pointer; }
+    .seg button.active { background: var(--primary); color: #fff; }
+    .meta-pills { display: flex; gap: 8px; font-family: var(--font-mono); font-size: 0.8rem; font-weight: 700; }
+    .mp { padding: 5px 10px; border-radius: 7px; background: var(--surface-soft); border: 1px solid var(--border); }
+
+    .board-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: clamp(12px, 2.5vw, 20px); box-shadow: var(--shadow-sm); display: flex; flex-direction: column; align-items: center; gap: 14px; }
+    .sudoku-grid {
+      display: grid;
+      grid-template-columns: repeat(9, 1fr);
+      width: 100%;
+      max-width: 450px;
+      aspect-ratio: 1 / 1;
+      border: 2.5px solid var(--border-strong);
+      border-radius: 8px;
+      overflow: hidden;
+      user-select: none;
+    }
+
+    .s-cell {
+      border-right: 1px solid var(--border);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: var(--font-mono);
+      font-size: clamp(1rem, 3.6vw, 1.38rem);
+      font-weight: 700;
+      cursor: pointer;
+      background: var(--surface);
+      color: var(--primary);
+      transition: background-color 0.1s;
+    }
+    .s-cell:nth-child(3n) { border-right: 2px solid var(--border-strong); }
+    .s-cell:nth-child(9n) { border-right: none; }
+    .s-cell.b-row { border-bottom: 2px solid var(--border-strong); }
+    .s-cell.last-row { border-bottom: none; }
+
+    .s-cell.fixed { color: var(--text); font-weight: 800; }
+    .s-cell.hl { background: var(--cell-hl); }
+    .s-cell.same { background: var(--cell-same); }
+    .s-cell.selected { background: var(--primary); color: #ffffff !important; }
+    .s-cell.err { background: var(--rose-soft); color: var(--rose); }
+
+    .numpad {
+      display: grid;
+      grid-template-columns: repeat(9, 1fr);
+      gap: 6px;
+      width: 100%;
+      max-width: 450px;
+    }
+    .numpad button {
+      height: 44px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background: var(--surface-soft);
+      color: var(--text);
+      font-family: var(--font-mono);
+      font-size: 1.05rem;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .numpad button:hover { border-color: var(--primary); color: var(--primary); background: var(--primary-soft); }
+
+    .ctrl-row { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+    .btn { height: 36px; padding: 0 14px; border-radius: 8px; font-family: var(--font-sans); font-size: 0.8rem; font-weight: 700; cursor: pointer; border: 1px solid transparent; }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-ghost { background: var(--surface-soft); color: var(--text-secondary); border-color: var(--border); }
+
+    .status-line { font-size: 0.82rem; font-weight: 600; color: var(--text-secondary); text-align: center; }
+
+    .modal-backdrop { position: fixed; inset: 0; background: rgba(15,23,42,0.58); backdrop-filter: blur(3px); display: none; align-items: center; justify-content: center; padding: 16px; z-index: 50; }
+    .modal-backdrop.open { display: flex; }
+    .modal-panel { width: 100%; max-width: 480px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); overflow: hidden; box-shadow: var(--shadow-md); }
+    .modal-head { display: flex; justify-content: space-between; align-items: center; padding: 14px 18px; border-bottom: 1px solid var(--border); background: var(--surface-soft); }
+    .modal-head h2 { font-size: 0.98rem; font-weight: 800; }
+    .modal-body { padding: 16px 18px; display: flex; flex-direction: column; gap: 10px; font-size: 0.85rem; color: var(--text-secondary); }
+    .modal-body strong { color: var(--text); }
+    .tut-point { display: flex; gap: 9px; padding: 9px 12px; border-radius: 8px; background: var(--surface-soft); border: 1px solid var(--border); font-size: 0.82rem; }
+    .tut-dot { width: 9px; height: 9px; border-radius: 50%; margin-top: 5px; flex-shrink: 0; }
+    .modal-foot { padding: 12px 18px; border-top: 1px solid var(--border); background: var(--surface-soft); display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
+    .optout { display: inline-flex; align-items: center; gap: 6px; font-size: 0.75rem; color: var(--text-muted); cursor: pointer; }
+
+    @media (max-width: 560px) { .brand-sub { display: none; } .numpad { grid-template-columns: repeat(5, 1fr); } }
+  </style>
+</head>
+<body>
+  <div class="top-trim"></div>
+  <main class="app">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-logo">9&times;9</div>
+        <div>
+          <h1 class="brand-title">Sudoku Studio</h1>
+          <p class="brand-sub">Isi setiap baris, kolom, dan blok 3&times;3 dengan angka 1 sampai 9 tanpa duplikat.</p>
+        </div>
+      </div>
+      <div class="actions">
+        <button id="guideBtn" class="icon-btn" type="button">Cara Main</button>
+        <button id="themeToggle" class="icon-btn" type="button">Tema</button>
+      </div>
+    </header>
+
+    <section class="toolbar">
+      <div class="seg" id="diffSeg">
+        <button type="button" class="active" data-holes="34">Mudah</button>
+        <button type="button" data-holes="45">Normal</button>
+        <button type="button" data-holes="54">Ahli</button>
+      </div>
+      <div class="meta-pills">
+        <span class="mp">Salah: <span id="errVal">0</span></span>
+        <span class="mp">Waktu: <span id="timeVal">0:00</span></span>
+      </div>
+    </section>
+
+    <section class="board-card">
+      <div class="sudoku-grid" id="sudokuGrid"></div>
+      <div class="numpad" id="numpad"></div>
+      <div class="ctrl-row">
+        <button id="eraseBtn" class="btn btn-ghost" type="button">Hapus</button>
+        <button id="hintBtn" class="btn btn-ghost" type="button">Petunjuk</button>
+        <button id="newBtn" class="btn btn-primary" type="button">Papan Baru</button>
+      </div>
+      <p class="status-line" id="statusLine">Pilih kotak kosong lalu ketik angka 1–9 (atau klik tombol angka di atas).</p>
+    </section>
+  </main>
+
+  <div class="modal-backdrop" id="guideModal" role="dialog" aria-modal="true">
+    <div class="modal-panel">
+      <div class="modal-head">
+        <h2>Panduan Sudoku Studio</h2>
+        <button type="button" class="icon-btn" id="closeGuideBtn">&times;</button>
+      </div>
+      <div class="modal-body">
+        <p><strong>Sudoku Studio</strong> adalah puzzle logika angka klasik 9&times;9. Setiap papan di-generate secara matematis dengan solusi valid.</p>
+        <div class="tut-point"><span class="tut-dot" style="background:#4f46e5;"></span><span><strong>Aturan 1–9:</strong> Setiap baris mendatar, kolom tegak, dan kotak 3&times;3 harus berisi angka <strong>1 sampai 9</strong> tepat satu kali.</span></div>
+        <div class="tut-point"><span class="tut-dot" style="background:#e11d48;"></span><span><strong>Deteksi Konflik:</strong> Jika angka yang Anda isi salah, kotak akan menyala merah agar Anda bisa segera memperbaikinya.</span></div>
+        <div class="tut-point"><span class="tut-dot" style="background:#059669;"></span><span><strong>Bantuan Cerdas:</strong> Klik <em>Petunjuk</em> untuk mengisi 1 kotak yang dipilih secara otomatis saat Anda buntu.</span></div>
+      </div>
+      <div class="modal-foot">
+        <label class="optout"><input type="checkbox" id="hideGuideChk" /><span>Jangan tampilkan otomatis</span></label>
+        <button type="button" class="btn btn-primary" id="startGuideBtn">Mulai Bermain</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="../../assets/module-mp.js"></script>
+  <script>
+    let solution = [], puzzle = [], fixed = [];
+    let selected = -1, holes = 34, errors = 0, sec = 0, timerId = null, finished = false;
+    let solvedCount = Number(localStorage.getItem('sudoku_solved') || 0);
+
+    const el = {
+      diffSeg: document.getElementById('diffSeg'),
+      errVal: document.getElementById('errVal'),
+      timeVal: document.getElementById('timeVal'),
+      sudokuGrid: document.getElementById('sudokuGrid'),
+      numpad: document.getElementById('numpad'),
+      eraseBtn: document.getElementById('eraseBtn'),
+      hintBtn: document.getElementById('hintBtn'),
+      newBtn: document.getElementById('newBtn'),
+      statusLine: document.getElementById('statusLine'),
+      guideModal: document.getElementById('guideModal'),
+      guideBtn: document.getElementById('guideBtn'),
+      closeGuideBtn: document.getElementById('closeGuideBtn'),
+      startGuideBtn: document.getElementById('startGuideBtn'),
+      hideGuideChk: document.getElementById('hideGuideChk'),
+      themeToggle: document.getElementById('themeToggle')
+    };
+
+    function shuffle(arr) {
+      for (let i = arr.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [arr[i], arr[j]] = [arr[j], arr[i]];
+      }
+      return arr;
+    }
+
+    // Generate valid solved 9x9 Sudoku via randomized backtracking
+    function generateSolved() {
+      const b = Array(81).fill(0);
+      function valid(idx, num) {
+        const r = Math.floor(idx / 9), c = idx % 9;
+        for (let k = 0; k < 9; k++) {
+          if (b[r * 9 + k] === num || b[k * 9 + c] === num) return false;
+        }
+        const br = Math.floor(r / 3) * 3, bc = Math.floor(c / 3) * 3;
+        for (let dr = 0; dr < 3; dr++)
+          for (let dc = 0; dc < 3; dc++)
+            if (b[(br + dr) * 9 + (bc + dc)] === num) return false;
+        return true;
+      }
+      function fill(idx) {
+        if (idx === 81) return true;
+        const nums = shuffle([1, 2, 3, 4, 5, 6, 7, 8, 9]);
+        for (const n of nums) {
+          if (valid(idx, n)) {
+            b[idx] = n;
+            if (fill(idx + 1)) return true;
+            b[idx] = 0;
+          }
+        }
+        return false;
+      }
+      fill(0);
+      return b;
+    }
+
+    function initGame() {
+      clearInterval(timerId);
+      solution = generateSolved();
+      puzzle = solution.slice();
+      fixed = Array(81).fill(true);
+      const idxs = shuffle([...Array(81).keys()]).slice(0, holes);
+      for (const i of idxs) { puzzle[i] = 0; fixed[i] = false; }
+
+      selected = -1; errors = 0; sec = 0; finished = false;
+      el.errVal.textContent = '0';
+      el.timeVal.textContent = '0:00';
+      el.statusLine.textContent = 'Pilih kotak kosong lalu isi angka 1–9.';
+      timerId = setInterval(() => {
+        if (finished) return;
+        sec++;
+        el.timeVal.textContent = `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`;
+      }, 1000);
+      render();
+    }
+
+    function placeNum(n) {
+      if (finished || selected < 0 || fixed[selected]) return;
+      puzzle[selected] = n;
+      if (n !== 0 && n !== solution[selected]) {
+        errors++;
+        el.errVal.textContent = errors;
+      }
+      render();
+      if (puzzle.every((v, i) => v === solution[i])) {
+        finished = true;
+        clearInterval(timerId);
+        solvedCount++;
+        localStorage.setItem('sudoku_solved', String(solvedCount));
+        el.statusLine.textContent = `Sempurna! Papan Sudoku selesai dalam ${el.timeVal.textContent}.`;
+        notifyParent();
+        if (window.PlayLabSDK && PlayLabSDK.isMultiplayer()) {
+          const pts = Math.max(100, 1200 - sec * 2 - errors * 25);
+          PlayLabSDK.reportProgress({ score: pts, progress: 100, detail: `Selesai ${el.timeVal.textContent}`, finished: true, won: true });
+        }
+      } else if (window.PlayLabSDK && PlayLabSDK.isMultiplayer()) {
+        let filled = 0, total = 0;
+        for (let i = 0; i < 81; i++) if (!fixed[i]) { total++; if (puzzle[i] === solution[i]) filled++; }
+        PlayLabSDK.reportProgress({
+          score: filled * 15,
+          progress: Math.round((filled / Math.max(1, total)) * 100),
+          detail: `${filled}/${total} benar · ${el.timeVal.textContent}`
+        });
+      }
+    }
+
+    function render() {
+      const selR = selected >= 0 ? Math.floor(selected / 9) : -1;
+      const selC = selected >= 0 ? selected % 9 : -1;
+      const selVal = selected >= 0 ? puzzle[selected] : 0;
+
+      el.sudokuGrid.innerHTML = '';
+      for (let i = 0; i < 81; i++) {
+        const r = Math.floor(i / 9), c = i % 9;
+        const d = document.createElement('div');
+        d.className = 's-cell';
+        d.dataset.i = i;
+        if (r === 2 || r === 5) d.classList.add('b-row');
+        if (r === 8) d.classList.add('last-row');
+        if (fixed[i]) d.classList.add('fixed');
+        if (i === selected) d.classList.add('selected');
+        else if (selected >= 0) {
+          if (selVal > 0 && puzzle[i] === selVal) d.classList.add('same');
+          else if (r === selR || c === selC || (Math.floor(r / 3) === Math.floor(selR / 3) && Math.floor(c / 3) === Math.floor(selC / 3))) d.classList.add('hl');
+        }
+        if (!fixed[i] && puzzle[i] > 0 && puzzle[i] !== solution[i]) d.classList.add('err');
+        d.textContent = puzzle[i] || '';
+        el.sudokuGrid.appendChild(d);
+      }
+    }
+
+    // Build numpad 1..9
+    for (let n = 1; n <= 9; n++) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.textContent = n;
+      b.addEventListener('click', () => placeNum(n));
+      el.numpad.appendChild(b);
+    }
+
+    el.sudokuGrid.addEventListener('click', (e) => {
+      const c = e.target.closest('.s-cell');
+      if (!c) return;
+      selected = Number(c.dataset.i);
+      render();
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if (el.guideModal.classList.contains('open')) return;
+      if (e.key >= '1' && e.key <= '9') placeNum(Number(e.key));
+      else if (e.key === 'Backspace' || e.key === 'Delete' || e.key === '0') placeNum(0);
+    });
+
+    el.eraseBtn.addEventListener('click', () => placeNum(0));
+    el.hintBtn.addEventListener('click', () => {
+      if (finished) return;
+      let idx = (selected >= 0 && puzzle[selected] !== solution[selected]) ? selected : puzzle.findIndex((v, i) => v !== solution[i]);
+      if (idx === -1) return;
+      selected = idx;
+      placeNum(solution[idx]);
+    });
+    el.newBtn.addEventListener('click', initGame);
+    el.diffSeg.addEventListener('click', (e) => {
+      const b = e.target.closest('button');
+      if (!b) return;
+      holes = Number(b.dataset.holes);
+      el.diffSeg.querySelectorAll('button').forEach(x => x.classList.toggle('active', x === b));
+      if (window.PlayLabSDK) {
+      PlayLabSDK.on('rematch', initGame);
+      PlayLabSDK.on('config', initGame);
+    }
+
+    initGame();
+    });
+
+    function openGuide() { el.hideGuideChk.checked = localStorage.getItem('sudoku_hide_guide') === '1'; el.guideModal.classList.add('open'); }
+    function closeGuide() {
+      if (el.hideGuideChk.checked) localStorage.setItem('sudoku_hide_guide', '1'); else localStorage.removeItem('sudoku_hide_guide');
+      el.guideModal.classList.remove('open');
+    }
+    el.guideBtn.addEventListener('click', openGuide);
+    el.closeGuideBtn.addEventListener('click', closeGuide);
+    el.startGuideBtn.addEventListener('click', closeGuide);
+    el.guideModal.addEventListener('click', (e) => { if (e.target === el.guideModal) closeGuide(); });
+
+    function applyTheme(t) { document.documentElement.setAttribute('data-theme', t); localStorage.setItem('sudoku_theme', t); }
+    applyTheme(localStorage.getItem('sudoku_theme') || 'light');
+    el.themeToggle.addEventListener('click', () => applyTheme(document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark'));
+
+    const params = new URLSearchParams(location.search);
+    if (params.get('embed') === '1') {
+      document.documentElement.classList.add('is-embedded');
+      if (params.get('theme')) applyTheme(params.get('theme'));
+    }
+    window.addEventListener('message', (e) => { if (e.data?.type === 'SET_THEME') applyTheme(e.data.theme); });
+    function notifyParent() { if (window.parent !== window) window.parent.postMessage({ type: 'MODULE_STATS', module: 'sudoku-studio', solved: solvedCount }, '*'); }
+
+    if (window.PlayLabSDK) {
+      PlayLabSDK.on('rematch', initGame);
+      PlayLabSDK.on('config', initGame);
+    }
+
+    initGame();
+    notifyParent();
+    if (localStorage.getItem('sudoku_hide_guide') !== '1') openGuide();
+  </script>
+</body>
+</html>

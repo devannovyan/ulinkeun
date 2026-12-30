@@ -1,0 +1,2628 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Bus Traffic Fever — Puzzle Kemacetan &amp; Penumpang</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --font-sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      --font-mono: "JetBrains Mono", "SFMono-Regular", Consolas, Menlo, monospace;
+
+      --bg: #eef1f5;
+      --surface: #ffffff;
+      --surface-soft: #f7f9fc;
+      --border: #dfe5ee;
+      --border-strong: #c8d2e0;
+
+      --text: #111827;
+      --text-secondary: #4b5563;
+      --text-muted: #6b7280;
+
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --primary-soft: #eff6ff;
+      --primary-border: #bfdbfe;
+
+      --emerald: #059669;
+      --emerald-soft: #ecfdf5;
+      --emerald-border: #a7f3d0;
+
+      --amber: #d97706;
+      --amber-soft: #fffbeb;
+      --amber-border: #fde68a;
+
+      --rose: #e11d48;
+      --rose-soft: #fff1f2;
+      --rose-border: #fecdd3;
+
+      /* Unified Terminal Environment Palette */
+      --sidewalk-bg: #e7e5df;
+      --sidewalk-tile: rgba(120, 113, 108, 0.14);
+      --curb-yellow: #eab308;
+      --curb-dark: #334155;
+      --road-asphalt: #353b45;
+      --road-lane: #2d333c;
+      --yard-asphalt: #2b313a;
+      --yard-stall: rgba(255, 255, 255, 0.06);
+      --yard-line: rgba(255, 255, 255, 0.14);
+
+      --shadow-xs: 0 1px 2px rgba(15, 23, 42, 0.05);
+      --shadow-sm: 0 3px 10px rgba(15, 23, 42, 0.06);
+      --shadow-md: 0 14px 32px rgba(15, 23, 42, 0.12);
+
+      --radius-lg: 16px;
+      --radius-md: 12px;
+      --radius-sm: 8px;
+    }
+
+    [data-theme="dark"] {
+      --bg: #0f1218;
+      --surface: #161b24;
+      --surface-soft: #1c222e;
+      --border: #273041;
+      --border-strong: #374359;
+
+      --text: #f1f5f9;
+      --text-secondary: #cbd5e1;
+      --text-muted: #94a3b8;
+
+      --primary: #3b82f6;
+      --primary-hover: #2563eb;
+      --primary-soft: rgba(59, 130, 246, 0.16);
+      --primary-border: rgba(59, 130, 246, 0.36);
+
+      --emerald: #34d399;
+      --emerald-soft: rgba(16, 185, 129, 0.14);
+      --emerald-border: rgba(16, 185, 129, 0.35);
+
+      --amber: #fbbf24;
+      --amber-soft: rgba(245, 158, 11, 0.14);
+      --amber-border: rgba(245, 158, 11, 0.32);
+
+      --rose: #fb7185;
+      --rose-soft: rgba(244, 63, 94, 0.15);
+      --rose-border: rgba(244, 63, 94, 0.38);
+
+      --sidewalk-bg: #242933;
+      --sidewalk-tile: rgba(255, 255, 255, 0.05);
+      --road-asphalt: #242933;
+      --road-lane: #1d222b;
+      --yard-asphalt: #1b2028;
+      --yard-stall: rgba(255, 255, 255, 0.04);
+      --yard-line: rgba(255, 255, 255, 0.1);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: var(--font-sans);
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+      transition: background-color 0.2s ease, color 0.2s ease;
+    }
+
+    .top-trim {
+      height: 4px;
+      width: 100%;
+      background: linear-gradient(90deg, #e89611 0%, #e03e52 50%, #2563eb 100%);
+    }
+
+    html.is-embedded .top-trim,
+    html.is-embedded #themeToggle {
+      display: none !important;
+    }
+
+    .app {
+      width: 100%;
+      max-width: 1080px;
+      margin: 0 auto;
+      padding: clamp(12px, 2.2vw, 22px) clamp(10px, 2.5vw, 22px) clamp(26px, 5vw, 48px);
+      display: flex;
+      flex-direction: column;
+      gap: clamp(10px, 1.8vw, 16px);
+    }
+
+    /* ==============================
+       HEADER
+       ============================== */
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+    }
+
+    .brand-logo {
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, #e89611, #dc5c16);
+      color: #ffffff;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+      box-shadow: 0 4px 12px rgba(220, 92, 22, 0.28);
+    }
+
+    .brand-title {
+      font-size: clamp(1.02rem, 2.2vw, 1.24rem);
+      font-weight: 800;
+      letter-spacing: -0.025em;
+      line-height: 1.2;
+    }
+
+    .brand-sub {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+    }
+
+    .topbar-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .level-pill {
+      display: inline-flex;
+      align-items: center;
+      height: 36px;
+      padding: 0 12px;
+      border-radius: var(--radius-sm);
+      background: var(--amber-soft);
+      border: 1px solid var(--amber-border);
+      color: var(--amber);
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      font-weight: 700;
+    }
+
+    .icon-btn {
+      height: 36px;
+      min-width: 36px;
+      padding: 0 11px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text-secondary);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      font-family: var(--font-sans);
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+      box-shadow: var(--shadow-xs);
+      transition: border-color 0.15s, color 0.15s, background-color 0.15s;
+    }
+
+    .icon-btn:hover {
+      border-color: var(--border-strong);
+      color: var(--text);
+      background: var(--surface-soft);
+    }
+
+    /* ==============================
+       MAIN WORKSPACE GRID
+       ============================== */
+    .game-layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1.38fr) minmax(265px, 0.62fr);
+      gap: 16px;
+      align-items: start;
+    }
+
+    /* ==============================
+       UNIFIED TRANSIT TERMINAL DIORAMA
+       ============================== */
+    .terminal-world {
+      position: relative;
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+      border: 1px solid var(--border-strong);
+      box-shadow: var(--shadow-md);
+      background: var(--yard-asphalt);
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* 1. Sidewalk & Commuter Queue Walkway */
+    .sidewalk-zone {
+      background-color: var(--sidewalk-bg);
+      background-image:
+        linear-gradient(to right, var(--sidewalk-tile) 1px, transparent 1px),
+        linear-gradient(to bottom, var(--sidewalk-tile) 1px, transparent 1px);
+      background-size: 24px 24px;
+      padding: 10px 14px 12px;
+      position: relative;
+    }
+
+    .sidewalk-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 8px;
+      gap: 8px;
+    }
+
+    .terminal-sign {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.7rem;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--text-secondary);
+    }
+
+    .terminal-sign-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--emerald);
+    }
+
+    .pax-counter {
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 2px 9px;
+      border-radius: 999px;
+      background: var(--surface);
+      border: 1px solid var(--border-strong);
+      color: var(--text);
+    }
+
+    /* Queue Walkway with Stanchion Barrier */
+    .queue-walkway {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 10px;
+      border-radius: 10px;
+      background: rgba(15, 23, 42, 0.06);
+      border: 1px solid rgba(15, 23, 42, 0.1);
+      min-height: 52px;
+      overflow: hidden;
+    }
+
+    [data-theme="dark"] .queue-walkway {
+      background: rgba(0, 0, 0, 0.24);
+      border-color: rgba(255, 255, 255, 0.08);
+    }
+
+    .gate-pillar {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 5px 8px;
+      border-radius: 7px;
+      background: #1e293b;
+      color: #facc15;
+      font-family: var(--font-mono);
+      font-size: 0.62rem;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      flex-shrink: 0;
+      line-height: 1.2;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2);
+    }
+
+    .queue-list {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      flex: 1;
+      overflow: hidden;
+    }
+
+    /* Top-Down Stylized Commuter Avatar */
+    .commuter {
+      width: 34px;
+      height: 36px;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.16s ease;
+    }
+
+    .commuter.front {
+      transform: scale(1.14);
+      filter: drop-shadow(0 3px 6px rgba(15, 23, 42, 0.32));
+    }
+
+    .commuter.front::after {
+      content: '';
+      position: absolute;
+      inset: -2px;
+      border-radius: 50%;
+      border: 2px solid #facc15;
+      animation: frontPulse 1.3s ease-in-out infinite;
+    }
+
+    @keyframes frontPulse {
+      0%, 100% { transform: scale(0.95); opacity: 0.9; }
+      50% { transform: scale(1.08); opacity: 0.4; }
+    }
+
+    .commuter.leaving {
+      opacity: 0;
+      transform: scale(0.6);
+    }
+
+    .queue-overflow {
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      padding: 0 4px;
+      flex-shrink: 0;
+    }
+
+    /* Yellow/Slate Tactile Curb */
+    .tactile-curb {
+      height: 8px;
+      background: repeating-linear-gradient(
+        90deg,
+        var(--curb-yellow) 0px,
+        var(--curb-yellow) 26px,
+        var(--curb-dark) 26px,
+        var(--curb-dark) 52px
+      );
+      box-shadow: 0 2px 4px rgba(0, 0, 0, 0.25);
+      z-index: 2;
+    }
+
+    /* 2. Bus Stop Bays Strip (Physical Asphalt Bus Plaza) */
+    .station-plaza {
+      background: var(--road-asphalt);
+      padding: 12px 14px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .station-row {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .bay {
+      position: relative;
+      height: 118px;
+      border-radius: 10px;
+      background: var(--road-lane);
+      border: 1.5px dashed rgba(255, 255, 255, 0.2);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 5px 4px;
+      transition: border-color 0.2s, background-color 0.2s;
+    }
+
+    .bay::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 16%;
+      right: 16%;
+      height: 3px;
+      border-radius: 0 0 3px 3px;
+      background: rgba(250, 204, 21, 0.45);
+    }
+
+    .bay.occupied {
+      border-style: solid;
+      border-color: rgba(255, 255, 255, 0.14);
+      background: rgba(15, 23, 42, 0.25);
+    }
+
+    .bay.locked {
+      background: rgba(234, 179, 8, 0.08);
+      border: 1.5px dashed rgba(234, 179, 8, 0.55);
+      cursor: pointer;
+    }
+
+    .bay.locked:hover {
+      background: rgba(234, 179, 8, 0.15);
+      border-color: #facc15;
+    }
+
+    .bay-label {
+      font-family: var(--font-mono);
+      font-size: 0.62rem;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      color: rgba(248, 250, 252, 0.35);
+      text-align: center;
+      line-height: 1.3;
+    }
+
+    .bay.locked .bay-label {
+      color: #facc15;
+    }
+
+    /* Cutaway Parked Bus Inside Station Bay */
+    .station-bus {
+      width: 100%;
+      max-width: 78px;
+      height: 104px;
+      border-radius: 13px 13px 9px 9px;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      padding: 4px 5px 5px;
+      box-shadow: 0 6px 14px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.38);
+    }
+
+    .station-bus.arriving {
+      animation: busPullIn 0.26s cubic-bezier(0.22, 1.15, 0.36, 1);
+    }
+
+    .station-bus.departing {
+      animation: busPullOut 0.36s cubic-bezier(0.55, 0, 0.9, 0.5) forwards;
+    }
+
+    @keyframes busPullIn {
+      0% { transform: translateY(28px) scale(0.86); opacity: 0; }
+      100% { transform: translateY(0) scale(1); opacity: 1; }
+    }
+
+    @keyframes busPullOut {
+      0% { transform: translateY(0) scale(1); opacity: 1; }
+      30% { transform: translateY(-4px) scale(1.02); opacity: 1; }
+      100% { transform: translateX(60px) translateY(-10px) scale(0.85); opacity: 0; }
+    }
+
+    /* Front windshield on station bus */
+    .sbus-front {
+      height: 13px;
+      border-radius: 8px 8px 3px 3px;
+      background: linear-gradient(180deg, #1e293b 0%, #334155 100%);
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      margin-bottom: 4px;
+      position: relative;
+      flex-shrink: 0;
+    }
+
+    .sbus-front::after {
+      content: '';
+      position: absolute;
+      top: 2px;
+      left: 14%;
+      width: 34%;
+      height: 3px;
+      border-radius: 2px;
+      background: rgba(255, 255, 255, 0.26);
+    }
+
+    /* Headlights */
+    .sbus-lights {
+      position: absolute;
+      top: -2px;
+      left: 10px;
+      right: 10px;
+      display: flex;
+      justify-content: space-between;
+    }
+
+    .sbus-lights span {
+      width: 8px;
+      height: 3px;
+      border-radius: 2px;
+      background: #fef08a;
+      box-shadow: 0 0 6px rgba(254, 240, 138, 0.85);
+    }
+
+    /* Cutaway open cabin showing paired seats */
+    .sbus-cabin {
+      flex: 1;
+      background: rgba(15, 23, 42, 0.34);
+      border-radius: 6px;
+      padding: 4px;
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 3px;
+      align-content: center;
+      border: 1px solid rgba(0, 0, 0, 0.22);
+    }
+
+    .sbus-seat {
+      height: 15px;
+      border-radius: 4px;
+      background: rgba(255, 255, 255, 0.14);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .sbus-seat.cap-8 {
+      height: 13px;
+    }
+
+    .sbus-seat.filled {
+      background: rgba(255, 255, 255, 0.22);
+      border-color: rgba(255, 255, 255, 0.45);
+    }
+
+    .seated-pax {
+      width: 11px;
+      height: 11px;
+      border-radius: 50%;
+      position: relative;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.45);
+    }
+
+    .seated-pax.pop {
+      animation: seatPop 0.18s cubic-bezier(0.2, 1.4, 0.4, 1);
+    }
+
+    .seated-pax::after {
+      content: '';
+      position: absolute;
+      inset: 2px;
+      border-radius: 50%;
+      background: var(--hair, #1e293b);
+    }
+
+    @keyframes seatPop {
+      0% { transform: scale(0.2); opacity: 0; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+
+    .sbus-cap-pill {
+      position: absolute;
+      bottom: -5px;
+      left: 50%;
+      transform: translateX(-50%);
+      font-family: var(--font-mono);
+      font-size: 0.6rem;
+      font-weight: 800;
+      padding: 0 6px;
+      border-radius: 999px;
+      background: #0f172a;
+      color: #f8fafc;
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      white-space: nowrap;
+    }
+
+    /* Perimeter Lane Divider between Bays and Parking Yard */
+    .lane-divider-strip {
+      height: 22px;
+      background: var(--road-lane);
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 14px;
+      position: relative;
+    }
+
+    .lane-divider-strip::before {
+      content: '';
+      position: absolute;
+      left: 16px;
+      right: 16px;
+      top: 50%;
+      height: 2px;
+      background: repeating-linear-gradient(
+        90deg,
+        rgba(255, 255, 255, 0.22) 0px,
+        rgba(255, 255, 255, 0.22) 16px,
+        transparent 16px,
+        transparent 34px
+      );
+      transform: translateY(-50%);
+      pointer-events: none;
+    }
+
+    .lane-tag {
+      position: relative;
+      z-index: 2;
+      background: var(--road-lane);
+      padding: 0 8px;
+      font-family: var(--font-mono);
+      font-size: 0.62rem;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      color: rgba(248, 250, 252, 0.62);
+    }
+
+    /* 3. Asphalt Parking Yard */
+    .yard-zone {
+      background: var(--yard-asphalt);
+      padding: clamp(10px, 1.8vw, 16px);
+      position: relative;
+    }
+
+    .parking-stage {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      max-width: 520px;
+      margin: 0 auto;
+    }
+
+    .grid-cells {
+      position: absolute;
+      inset: 0;
+      display: grid;
+      gap: 4px;
+    }
+
+    .lot-cell {
+      background: var(--yard-stall);
+      border-radius: 6px;
+      border: 1px solid var(--yard-line);
+    }
+
+    .vehicles-layer {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+    }
+
+    /* Top-Down 2.5D SVG Vehicle Tile */
+    .veh-tile {
+      position: absolute;
+      pointer-events: auto;
+      cursor: pointer;
+      user-select: none;
+      transition: transform 0.26s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.22s ease, filter 0.14s ease;
+      filter: drop-shadow(0 5px 6px rgba(0, 0, 0, 0.38));
+      z-index: 3;
+    }
+
+    .veh-tile:hover {
+      filter: drop-shadow(0 7px 10px rgba(0, 0, 0, 0.48)) brightness(1.07);
+      z-index: 6;
+    }
+
+    .veh-tile.exiting {
+      pointer-events: none;
+      opacity: 0;
+      z-index: 12;
+    }
+
+    .veh-tile.bumped {
+      filter: drop-shadow(0 0 8px rgba(239, 68, 68, 0.85));
+    }
+
+    .veh-tile svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+      overflow: visible;
+    }
+
+    /* Flying Passenger Animation Layer */
+    .fly-layer {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 80;
+    }
+
+    .flying-pax {
+      position: fixed;
+      width: 24px;
+      height: 24px;
+      transform: translate(-50%, -50%);
+      transition: left 0.17s cubic-bezier(0.25, 0.9, 0.35, 1), top 0.17s cubic-bezier(0.25, 0.9, 0.35, 1), transform 0.17s ease;
+      filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.32));
+    }
+
+    /* Win / Jammed Overlay */
+    .lot-overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.78);
+      backdrop-filter: blur(4px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      z-index: 25;
+    }
+
+    .lot-overlay.visible {
+      display: flex;
+    }
+
+    .overlay-card {
+      width: 100%;
+      max-width: 340px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 20px;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      box-shadow: var(--shadow-md);
+    }
+
+    .overlay-badge {
+      align-self: center;
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 3px 10px;
+      border-radius: 999px;
+      background: var(--emerald-soft);
+      color: var(--emerald);
+      border: 1px solid var(--emerald-border);
+    }
+
+    .overlay-badge.fail {
+      background: var(--rose-soft);
+      color: var(--rose);
+      border-color: var(--rose-border);
+    }
+
+    .overlay-card h2 {
+      font-size: 1.15rem;
+      font-weight: 800;
+    }
+
+    .overlay-card p {
+      font-size: 0.84rem;
+      color: var(--text-secondary);
+    }
+
+    .overlay-actions {
+      display: flex;
+      gap: 8px;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+
+    /* ==============================
+       RIGHT SIDEBAR
+       ============================== */
+    .side-col {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .panel-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-sm);
+      overflow: hidden;
+    }
+
+    .panel-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 11px 15px;
+      background: var(--surface-soft);
+      border-bottom: 1px solid var(--border);
+      font-size: 0.82rem;
+      font-weight: 700;
+    }
+
+    .panel-body {
+      padding: 14px 15px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .stats-2col {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+    }
+
+    .stat-tile {
+      padding: 10px;
+      border-radius: var(--radius-sm);
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .stat-tile span {
+      font-size: 0.67rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .stat-tile strong {
+      font-family: var(--font-mono);
+      font-size: 1.05rem;
+      font-weight: 800;
+    }
+
+    .sub-label {
+      font-size: 0.7rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      margin-bottom: 6px;
+    }
+
+    .color-breakdown {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .color-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 8px;
+      border-radius: 999px;
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      font-weight: 700;
+    }
+
+    .color-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+    }
+
+    /* Boosters */
+    .boosters-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .booster-btn {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--surface-soft);
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      cursor: pointer;
+      font-family: var(--font-sans);
+      text-align: left;
+      transition: border-color 0.15s, background-color 0.15s, transform 0.08s;
+    }
+
+    .booster-btn:hover:not(:disabled) {
+      border-color: var(--primary);
+      background: var(--primary-soft);
+    }
+
+    .booster-btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .booster-info {
+      display: flex;
+      flex-direction: column;
+      gap: 1px;
+    }
+
+    .booster-name { font-size: 0.82rem; font-weight: 700; }
+    .booster-desc { font-size: 0.7rem; color: var(--text-muted); }
+
+    .booster-count {
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      font-weight: 800;
+      padding: 3px 8px;
+      border-radius: 6px;
+      background: var(--surface);
+      border: 1px solid var(--border-strong);
+      color: var(--primary);
+      flex-shrink: 0;
+    }
+
+    .level-grid {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 6px;
+    }
+
+    .lvl-btn {
+      height: 34px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--surface-soft);
+      color: var(--text-secondary);
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+
+    .lvl-btn:hover { border-color: var(--primary); color: var(--primary); }
+    .lvl-btn.active { background: var(--primary); border-color: var(--primary); color: #ffffff; }
+    .lvl-btn.cleared:not(.active) { background: var(--emerald-soft); border-color: var(--emerald-border); color: var(--emerald); }
+
+    .btn {
+      height: 38px;
+      padding: 0 16px;
+      border-radius: var(--radius-sm);
+      font-family: var(--font-sans);
+      font-size: 0.82rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      border: 1px solid transparent;
+    }
+
+    .btn-primary { background: var(--primary); color: #ffffff; }
+    .btn-primary:hover { background: var(--primary-hover); }
+    .btn-ghost { background: var(--surface); color: var(--text-secondary); border-color: var(--border); }
+    .btn-ghost:hover { background: var(--surface-soft); color: var(--text); }
+
+    /* Guide Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.58);
+      backdrop-filter: blur(3px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 60;
+    }
+
+    .modal-backdrop.open { display: flex; }
+
+    .modal-panel {
+      width: 100%;
+      max-width: 540px;
+      max-height: 90vh;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-md);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .modal-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 14px 18px;
+      border-bottom: 1px solid var(--border);
+      background: var(--surface-soft);
+    }
+
+    .tut-head-left {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+    }
+
+    .tut-step-badge {
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: var(--amber-soft);
+      color: var(--amber);
+      border: 1px solid var(--amber-border);
+    }
+
+    .modal-head h2 { font-size: 0.98rem; font-weight: 800; }
+
+    .modal-body {
+      padding: 16px 18px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      font-size: 0.86rem;
+      color: var(--text-secondary);
+      line-height: 1.58;
+    }
+
+    .modal-body strong { color: var(--text); }
+
+    .guide-step {
+      display: flex;
+      gap: 10px;
+      padding: 10px 12px;
+      border-radius: var(--radius-sm);
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+    }
+
+    .guide-num {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: var(--primary);
+      color: #ffffff;
+      font-family: var(--font-mono);
+      font-size: 0.76rem;
+      font-weight: 800;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+
+    .tut-demo-yard {
+      background: var(--yard-asphalt);
+      border-radius: 10px;
+      padding: 14px;
+      border: 1px solid var(--border-strong);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .tut-mini-grid {
+      position: relative;
+      width: 210px;
+      height: 140px;
+      background: rgba(255, 255, 255, 0.04);
+      border-radius: 8px;
+      border: 1px dashed rgba(255, 255, 255, 0.18);
+      overflow: hidden;
+    }
+
+    .tut-demo-veh {
+      position: absolute;
+      cursor: pointer;
+      transition: transform 0.25s ease, opacity 0.25s ease;
+    }
+
+    .tut-demo-veh.out {
+      transform: translateX(130px);
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .tut-demo-msg {
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: #e2e8f0;
+      text-align: center;
+    }
+
+    .tut-flow-strip {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+
+    .tut-flow-item {
+      padding: 10px 8px;
+      border-radius: var(--radius-sm);
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .tut-flow-item strong { font-size: 0.78rem; color: var(--text); }
+    .tut-flow-item span { font-size: 0.7rem; color: var(--text-muted); }
+
+    .modal-foot {
+      padding: 12px 18px;
+      border-top: 1px solid var(--border);
+      background: var(--surface-soft);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .tut-optout {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .tut-nav {
+      display: flex;
+      gap: 8px;
+      margin-left: auto;
+    }
+
+    /* ==============================
+       RESPONSIVE BREAKPOINTS
+       ============================== */
+    @media (max-width: 920px) {
+      .game-layout {
+        grid-template-columns: 1fr;
+        max-width: 640px;
+        width: 100%;
+        margin: 0 auto;
+      }
+
+      .boosters-list {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+      }
+
+      .booster-btn {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 6px;
+      }
+    }
+
+    @media (max-width: 600px) {
+      .brand-sub,
+      .hide-sm {
+        display: none;
+      }
+
+      .sidewalk-zone {
+        padding: 8px 10px 10px;
+      }
+
+      .station-plaza {
+        padding: 10px 8px 8px;
+      }
+
+      .station-row {
+        gap: 5px;
+      }
+
+      .bay {
+        height: 100px;
+        padding: 3px;
+      }
+
+      .station-bus {
+        height: 88px;
+        padding: 3px 4px 4px;
+      }
+
+      .sbus-front {
+        height: 10px;
+      }
+
+      .sbus-seat {
+        height: 12px;
+      }
+
+      .sbus-seat.cap-8 {
+        height: 10px;
+      }
+
+      .seated-pax {
+        width: 8px;
+        height: 8px;
+      }
+
+      .commuter {
+        width: 28px;
+        height: 30px;
+      }
+
+      .boosters-list {
+        grid-template-columns: 1fr;
+      }
+
+      .booster-btn {
+        flex-direction: row;
+        align-items: center;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="top-trim" aria-hidden="true"></div>
+  <div class="fly-layer" id="flyLayer" aria-hidden="true"></div>
+
+  <main class="app">
+    <!-- Header -->
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-logo" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M8 6v6M15 6v6M2 12h19.6M18 18h3s.5-1.7.8-2.8c.1-.4.2-.8.2-1.2 0-.4-.1-.8-.2-1.2l-1.4-5C20.1 6.8 19.1 6 18 6H4a2 2 0 0 0-2 2v10h3"/>
+            <circle cx="7" cy="18" r="2"/>
+            <path d="M9 18h5"/>
+            <circle cx="16" cy="18" r="2"/>
+          </svg>
+        </div>
+        <div>
+          <h1 class="brand-title">Bus Traffic Fever</h1>
+          <p class="brand-sub">Urai kemacetan terminal &amp; angkut semua penumpang sesuai warna bus.</p>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <span class="level-pill" id="levelPill">LEVEL 1</span>
+        <button id="guideBtn" class="icon-btn" type="button" title="Cara bermain">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="10"/>
+            <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/>
+            <line x1="12" y1="17" x2="12.01" y2="17"/>
+          </svg>
+          <span class="hide-sm">Cara Main</span>
+        </button>
+        <button id="restartBtn" class="icon-btn" type="button" title="Ulangi level">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/>
+            <path d="M3 3v5h5"/>
+          </svg>
+          <span class="hide-sm">Ulangi</span>
+        </button>
+        <button id="soundToggle" class="icon-btn" type="button" title="Suara" aria-label="Suara">
+          <svg id="soundIcon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
+            <path d="M15.54 8.46a5 5 0 0 1 0 7.07"/>
+          </svg>
+        </button>
+        <button id="themeToggle" class="icon-btn" type="button" title="Tema" aria-label="Tema">
+          <svg id="themeIcon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Layout -->
+    <section class="game-layout">
+      <!-- Unified Terminal World -->
+      <div class="terminal-world">
+        <!-- 1. Sidewalk & Commuter Queue -->
+        <div class="sidewalk-zone">
+          <div class="sidewalk-top">
+            <span class="terminal-sign">
+              <span class="terminal-sign-dot"></span>
+              Peron Penumpang
+            </span>
+            <span class="pax-counter" id="paxRemainingBadge">0 Penumpang</span>
+          </div>
+
+          <div class="queue-walkway">
+            <div class="gate-pillar">
+              <span>GATE</span>
+              <span>&darr;</span>
+            </div>
+            <div class="queue-list" id="queueList"></div>
+          </div>
+        </div>
+
+        <div class="tactile-curb" aria-hidden="true"></div>
+
+        <!-- 2. Bus Stop Bays -->
+        <div class="station-plaza">
+          <div class="station-row" id="stationRow"></div>
+        </div>
+
+        <!-- Road Lane Divider -->
+        <div class="lane-divider-strip">
+          <span class="lane-tag">JALUR KELUAR PARKIR &rarr;</span>
+          <span class="lane-tag" id="bayUsageLabel">0 / 4 HALTE</span>
+        </div>
+
+        <!-- 3. Parking Yard -->
+        <div class="yard-zone">
+          <div class="parking-stage" id="parkingStage">
+            <div class="grid-cells" id="gridCells"></div>
+            <div class="vehicles-layer" id="vehiclesLayer"></div>
+          </div>
+        </div>
+
+        <!-- Win / Jammed Overlay -->
+        <div class="lot-overlay" id="lotOverlay">
+          <div class="overlay-card">
+            <span class="overlay-badge" id="overlayBadge">LEVEL SELESAI</span>
+            <h2 id="overlayTitle">Terminal Lancar!</h2>
+            <p id="overlayDesc">Semua penumpang berhasil naik dan berangkat.</p>
+            <div class="overlay-actions" id="overlayActions"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right Sidebar -->
+      <aside class="side-col">
+        <div class="panel-card">
+          <div class="panel-head">
+            <span>Statistik Terminal</span>
+            <span id="difficultyLabel" style="font-family:var(--font-mono);font-size:0.72rem;color:var(--primary);">Pengenalan</span>
+          </div>
+          <div class="panel-body">
+            <div class="stats-2col">
+              <div class="stat-tile">
+                <span>Langkah</span>
+                <strong id="movesStat">0</strong>
+              </div>
+              <div class="stat-tile">
+                <span>Naik Bus</span>
+                <strong id="boardedStat">0 / 0</strong>
+              </div>
+            </div>
+
+            <div>
+              <div class="sub-label">Antrean per Warna</div>
+              <div class="color-breakdown" id="colorBreakdown"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel-card">
+          <div class="panel-head">
+            <span>Bantuan Taktis</span>
+          </div>
+          <div class="panel-body">
+            <div class="boosters-list">
+              <button type="button" class="booster-btn" id="undoBoosterBtn">
+                <div class="booster-info">
+                  <span class="booster-name">Undo Langkah</span>
+                  <span class="booster-desc">Batalkan bus terakhir</span>
+                </div>
+                <span class="booster-count" id="undoCount">3</span>
+              </button>
+
+              <button type="button" class="booster-btn" id="shuffleBoosterBtn">
+                <div class="booster-info">
+                  <span class="booster-name">Acak Warna Bus</span>
+                  <span class="booster-desc">Tukar warna bus di parkiran</span>
+                </div>
+                <span class="booster-count" id="shuffleCount">2</span>
+              </button>
+
+              <button type="button" class="booster-btn" id="vipBoosterBtn">
+                <div class="booster-info">
+                  <span class="booster-name">Buka Halte VIP</span>
+                  <span class="booster-desc">Tambah slot parkir ke-5</span>
+                </div>
+                <span class="booster-count" id="vipCount">1</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel-card">
+          <div class="panel-head">
+            <span>Pilih Level</span>
+            <span id="clearedSummary" style="font-family:var(--font-mono);font-size:0.72rem;color:var(--emerald);">0 Selesai</span>
+          </div>
+          <div class="panel-body">
+            <div class="level-grid" id="levelGrid"></div>
+          </div>
+        </div>
+      </aside>
+    </section>
+  </main>
+
+  <!-- Pre-Game Tutorial Modal -->
+  <div class="modal-backdrop" id="guideModal" role="dialog" aria-modal="true" aria-labelledby="guideTitle">
+    <div class="modal-panel">
+      <div class="modal-head">
+        <div class="tut-head-left">
+          <span class="tut-step-badge" id="busTutBadge">1 / 3</span>
+          <h2 id="guideTitle">Panduan Bus Traffic Fever</h2>
+        </div>
+        <button type="button" class="icon-btn" id="closeGuideBtn" aria-label="Tutup">&times;</button>
+      </div>
+      <div class="modal-body" id="busTutBody"></div>
+      <div class="modal-foot">
+        <label class="tut-optout">
+          <input type="checkbox" id="busTutHideCheck" />
+          <span>Jangan tampilkan otomatis</span>
+        </label>
+        <div class="tut-nav">
+          <button type="button" class="btn btn-ghost" id="busTutPrevBtn">Sebelumnya</button>
+          <button type="button" class="btn btn-primary" id="busTutNextBtn">Lanjut</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="../../assets/module-mp.js"></script>
+  <script>
+    // =========================================================================
+    // PALETTE & TOP-DOWN 2.5D VEHICLE / PASSENGER ARTWORK
+    // =========================================================================
+    const PALETTE = [
+      { id: 'red',    name: 'Merah',  body: '#e03e52', roof: '#f25c6e', shade: '#a62032' },
+      { id: 'blue',   name: 'Biru',   body: '#2b6cb0', roof: '#4287f5', shade: '#1a4980' },
+      { id: 'green',  name: 'Hijau',  body: '#169c6d', roof: '#27b885', shade: '#0d6e4b' },
+      { id: 'amber',  name: 'Kuning', body: '#e89611', roof: '#f7b239', shade: '#b56e06' },
+      { id: 'purple', name: 'Ungu',   body: '#6d4aff', roof: '#8a6eff', shade: '#4c2ec7' },
+      { id: 'cyan',   name: 'Cyan',   body: '#0d94a8', roof: '#1eb2c7', shade: '#086775' }
+    ];
+
+    const COLOR_MAP = Object.fromEntries(PALETTE.map(c => [c.id, c]));
+    const HAIR_TONES = ['#1f2937', '#451a03', '#78350f', '#334155', '#522c18'];
+    const SKIN_TONES = ['#f5cfa0', '#eab686', '#d69c6c', '#f3d2b3'];
+
+    const DIR_VECTORS = {
+      U: { dr: -1, dc: 0 },
+      D: { dr:  1, dc: 0 },
+      L: { dr:  0, dc: -1 },
+      R: { dr:  0, dc:  1 }
+    };
+
+    // Crisp top-down commuter SVG (facing downward toward the bus bays!)
+    function commuterSVG(colorId, seedIdx = 0) {
+      const col = COLOR_MAP[colorId];
+      const hair = HAIR_TONES[seedIdx % HAIR_TONES.length];
+      const skin = SKIN_TONES[seedIdx % SKIN_TONES.length];
+      return `
+        <svg viewBox="0 0 36 36" width="100%" height="100%" xmlns="http://www.w3.org/2000/svg">
+          <ellipse cx="18" cy="24" rx="12" ry="7" fill="rgba(15,23,42,0.22)" />
+          <!-- Shoulders / jacket -->
+          <rect x="6" y="13" width="24" height="14" rx="7" fill="${col.body}" stroke="${col.shade}" stroke-width="1.5" />
+          <path d="M9,16 Q18,13 27,16" stroke="${col.roof}" stroke-width="2.2" fill="none" stroke-linecap="round" />
+          <!-- Head -->
+          <circle cx="18" cy="17" r="7.2" fill="${skin}" stroke="rgba(15,23,42,0.25)" stroke-width="1" />
+          <!-- Hair crown (top-down view facing down) -->
+          <path d="M11.2,16.5 A6.8,6.8 0 0 1 24.8,16.5 Q18,13.5 11.2,16.5 Z" fill="${hair}" />
+          <circle cx="18" cy="14.5" r="5.2" fill="${hair}" />
+        </svg>
+      `;
+    }
+
+    // Crisp 2.5D top-down SVG vehicle drawn natively in vertical (facing UP) and rotated cleanly!
+    function buildTopDownVehicleSVG(v) {
+      const col = COLOR_MAP[v.color];
+      const isHoriz = v.dir === 'L' || v.dir === 'R';
+      const W = 64;
+      const H = v.len === 3 ? 186 : 124;
+
+      // Native drawing faces UP (top = front bumper/headlights, bottom = rear/taillights)
+      let details = '';
+      if (v.type === 'car') {
+        // Compact 4-seat Sedan
+        details = `
+          <!-- Side tires -->
+          <rect x="3" y="22" width="5" height="20" rx="2" fill="#111827"/>
+          <rect x="${W - 8}" y="22" width="5" height="20" rx="2" fill="#111827"/>
+          <rect x="3" y="${H - 42}" width="5" height="20" rx="2" fill="#111827"/>
+          <rect x="${W - 8}" y="${H - 42}" width="5" height="20" rx="2" fill="#111827"/>
+          <!-- Side mirrors -->
+          <rect x="2" y="34" width="6" height="5" rx="2" fill="${col.shade}"/>
+          <rect x="${W - 8}" y="34" width="6" height="5" rx="2" fill="${col.shade}"/>
+          <!-- Main chassis -->
+          <rect x="7" y="6" width="${W - 14}" height="${H - 12}" rx="15" fill="${col.body}" stroke="${col.shade}" stroke-width="2"/>
+          <!-- Hood crease -->
+          <path d="M16,13 L19,29 M${W - 16},13 L${W - 19},29" stroke="${col.roof}" stroke-width="1.6" opacity="0.65" stroke-linecap="round"/>
+          <!-- Front windshield -->
+          <path d="M14,32 Q32,25 50,32 L46,48 Q32,45 18,48 Z" fill="#1e293b" stroke="rgba(255,255,255,0.22)" stroke-width="1"/>
+          <path d="M19,35 Q28,31 36,33 L33,42 Q26,41 21,42 Z" fill="rgba(255,255,255,0.16)"/>
+          <!-- Raised Roof -->
+          <rect x="14" y="48" width="${W - 28}" height="40" rx="8" fill="${col.roof}" stroke="${col.shade}" stroke-width="1.2"/>
+          <!-- Rear window -->
+          <path d="M17,90 Q32,93 47,90 L49,102 Q32,106 15,102 Z" fill="#1e293b"/>
+          <!-- Headlights & Taillights -->
+          <rect x="12" y="7" width="10" height="4" rx="2" fill="#fef08a"/>
+          <rect x="${W - 22}" y="7" width="10" height="4" rx="2" fill="#fef08a"/>
+          <rect x="13" y="${H - 10}" width="11" height="3.5" rx="1.5" fill="#ef4444"/>
+          <rect x="${W - 24}" y="${H - 10}" width="11" height="3.5" rx="1.5" fill="#ef4444"/>
+        `;
+      } else if (v.type === 'van') {
+        // 6-seat Passenger Minibus / Van
+        details = `
+          <!-- Side tires -->
+          <rect x="3" y="20" width="5" height="22" rx="2" fill="#111827"/>
+          <rect x="${W - 8}" y="20" width="5" height="22" rx="2" fill="#111827"/>
+          <rect x="3" y="${H - 42}" width="5" height="22" rx="2" fill="#111827"/>
+          <rect x="${W - 8}" y="${H - 42}" width="5" height="22" rx="2" fill="#111827"/>
+          <!-- Side mirrors -->
+          <rect x="1.5" y="24" width="6" height="6" rx="2" fill="${col.shade}"/>
+          <rect x="${W - 7.5}" y="24" width="6" height="6" rx="2" fill="${col.shade}"/>
+          <!-- Main boxy van chassis -->
+          <rect x="6" y="6" width="${W - 12}" height="${H - 12}" rx="12" fill="${col.body}" stroke="${col.shade}" stroke-width="2"/>
+          <!-- Wide front windshield -->
+          <path d="M12,20 Q32,14 52,20 L49,36 Q32,33 15,36 Z" fill="#1e293b" stroke="rgba(255,255,255,0.22)" stroke-width="1"/>
+          <path d="M17,23 Q27,19 37,21 L34,30 Q26,29 19,30 Z" fill="rgba(255,255,255,0.16)"/>
+          <!-- Long Van Roof -->
+          <rect x="12" y="38" width="${W - 24}" height="64" rx="7" fill="${col.roof}" stroke="${col.shade}" stroke-width="1.2"/>
+          <!-- Roof AC vent -->
+          <rect x="20" y="83" width="24" height="12" rx="3" fill="rgba(15,23,42,0.18)" stroke="rgba(255,255,255,0.28)" stroke-width="1"/>
+          <!-- Rear window -->
+          <rect x="14" y="105" width="${W - 28}" height="8" rx="3" fill="#1e293b"/>
+          <!-- Headlights & Taillights -->
+          <rect x="11" y="7" width="11" height="4" rx="2" fill="#fef08a"/>
+          <rect x="${W - 22}" y="7" width="11" height="4" rx="2" fill="#fef08a"/>
+          <rect x="11" y="${H - 10}" width="11" height="3.5" rx="1.5" fill="#ef4444"/>
+          <rect x="${W - 22}" y="${H - 10}" width="11" height="3.5" rx="1.5" fill="#ef4444"/>
+        `;
+      } else {
+        // 8-seat Long City Coach Bus
+        details = `
+          <!-- 4 Bus Tires -->
+          <rect x="2.5" y="24" width="5" height="26" rx="2" fill="#111827"/>
+          <rect x="${W - 7.5}" y="24" width="5" height="26" rx="2" fill="#111827"/>
+          <rect x="2.5" y="${H - 52}" width="5" height="26" rx="2" fill="#111827"/>
+          <rect x="${W - 7.5}" y="${H - 52}" width="5" height="26" rx="2" fill="#111827"/>
+          <!-- Bus Mirrors -->
+          <rect x="1" y="16" width="6" height="7" rx="2" fill="${col.shade}"/>
+          <rect x="${W - 7}" y="16" width="6" height="7" rx="2" fill="${col.shade}"/>
+          <!-- Full Coach Chassis -->
+          <rect x="6" y="5" width="${W - 12}" height="${H - 10}" rx="11" fill="${col.body}" stroke="${col.shade}" stroke-width="2"/>
+          <!-- Side Window Trim Hints -->
+          <rect x="7" y="34" width="3" height="120" rx="1.5" fill="#1e293b" opacity="0.7"/>
+          <rect x="${W - 10}" y="34" width="3" height="120" rx="1.5" fill="#1e293b" opacity="0.7"/>
+          <!-- Panoramic Bus Windshield -->
+          <path d="M11,16 Q32,11 53,16 L51,32 Q32,29 13,32 Z" fill="#1e293b" stroke="rgba(255,255,255,0.25)" stroke-width="1"/>
+          <path d="M16,19 Q28,16 39,18 L36,27 Q26,25 18,27 Z" fill="rgba(255,255,255,0.18)"/>
+          <!-- Long Coach Roof -->
+          <rect x="12" y="35" width="${W - 24}" height="130" rx="7" fill="${col.roof}" stroke="${col.shade}" stroke-width="1.2"/>
+          <!-- Dual Roof AC Units -->
+          <rect x="19" y="44" width="26" height="18" rx="4" fill="rgba(255,255,255,0.28)" stroke="${col.shade}" stroke-width="1"/>
+          <rect x="19" y="136" width="26" height="20" rx="4" fill="rgba(255,255,255,0.28)" stroke="${col.shade}" stroke-width="1"/>
+          <!-- Rear Glass -->
+          <rect x="14" y="168" width="${W - 28}" height="8" rx="3" fill="#1e293b"/>
+          <!-- Headlights & Taillights -->
+          <rect x="10" y="6" width="12" height="4" rx="2" fill="#fef08a"/>
+          <rect x="${W - 22}" y="6" width="12" height="4" rx="2" fill="#fef08a"/>
+          <rect x="10" y="${H - 9}" width="12" height="3.5" rx="1.5" fill="#ef4444"/>
+          <rect x="${W - 22}" y="${H - 9}" width="12" height="3.5" rx="1.5" fill="#ef4444"/>
+        `;
+      }
+
+      // Roof direction chevron & capacity pill (keep text upright regardless of vehicle rotation!)
+      const centerY = H / 2 + (v.type === 'car' ? 6 : 2);
+      const chevron = `
+        <g transform="translate(${W / 2}, ${centerY - 9})">
+          <circle cx="0" cy="0" r="11" fill="rgba(15,23,42,0.34)"/>
+          <path d="M-5,2 L0,-4 L5,2" fill="none" stroke="#ffffff" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+        </g>
+      `;
+
+      const rotDeg = v.dir === 'U' ? 0 : (v.dir === 'R' ? 90 : (v.dir === 'D' ? 180 : 270));
+      const vbW = isHoriz ? H : W;
+      const vbH = isHoriz ? W : H;
+
+      let groupTransform = '';
+      if (v.dir === 'D') groupTransform = `translate(${W}, ${H}) rotate(180)`;
+      else if (v.dir === 'R') groupTransform = `translate(${H}, 0) rotate(90)`;
+      else if (v.dir === 'L') groupTransform = `translate(0, ${W}) rotate(270)`;
+
+      // Upright capacity badge positioned cleanly in center-back of roof
+      const capX = vbW / 2 + (v.dir === 'R' ? -12 : v.dir === 'L' ? 12 : 0);
+      const capY = vbH / 2 + (v.dir === 'U' ? 16 : v.dir === 'D' ? -16 : 0);
+
+      return `
+        <svg viewBox="0 0 ${vbW} ${vbH}" preserveAspectRatio="xMidYMid meet" xmlns="http://www.w3.org/2000/svg">
+          <g transform="${groupTransform}">
+            ${details}
+            ${chevron}
+          </g>
+          <g transform="translate(${capX}, ${capY})">
+            <rect x="-11" y="-8" width="22" height="16" rx="5" fill="rgba(15,23,42,0.62)" stroke="rgba(255,255,255,0.3)" stroke-width="1"/>
+            <text x="0" y="4" text-anchor="middle" fill="#ffffff" font-family="JetBrains Mono, monospace" font-size="11" font-weight="800">${v.cap}</text>
+          </g>
+        </svg>
+      `;
+    }
+
+    // =========================================================================
+    // SOLVABILITY-GUARANTEED PUZZLE GENERATOR
+    // =========================================================================
+    function mulberry32(seed) {
+      let a = seed >>> 0;
+      return () => {
+        a |= 0; a = (a + 0x6D2B79F5) | 0;
+        let t = Math.imul(a ^ (a >>> 15), 1 | a);
+        t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+      };
+    }
+
+    function getLevelConfig(lvl) {
+      if (lvl === 1) return { grid: 5, targetBuses: 6,  colors: 3, mixWindow: 1, label: 'Pengenalan' };
+      if (lvl === 2) return { grid: 5, targetBuses: 8,  colors: 3, mixWindow: 2, label: 'Mudah' };
+      if (lvl === 3) return { grid: 6, targetBuses: 10, colors: 4, mixWindow: 2, label: 'Normal' };
+      if (lvl === 4) return { grid: 6, targetBuses: 12, colors: 4, mixWindow: 2, label: 'Normal' };
+      if (lvl === 5) return { grid: 6, targetBuses: 13, colors: 5, mixWindow: 2, label: 'Menantang' };
+      if (lvl === 6) return { grid: 7, targetBuses: 15, colors: 5, mixWindow: 3, label: 'Menantang' };
+      if (lvl === 7) return { grid: 7, targetBuses: 17, colors: 5, mixWindow: 3, label: 'Sulit' };
+      if (lvl === 8) return { grid: 7, targetBuses: 18, colors: 6, mixWindow: 3, label: 'Sulit' };
+      return { grid: 7, targetBuses: Math.min(20, 15 + Math.floor(lvl / 2)), colors: 6, mixWindow: 3, label: 'Master' };
+    }
+
+    function getVehicleCells(v) {
+      const cells = [];
+      for (let i = 0; i < v.len; i++) {
+        const r = (v.dir === 'U' || v.dir === 'D') ? v.r + i : v.r;
+        const c = (v.dir === 'L' || v.dir === 'R') ? v.c + i : v.c;
+        cells.push({ r, c });
+      }
+      return cells;
+    }
+
+    function buildOccupancyGrid(size, vehicles) {
+      const grid = Array.from({ length: size }, () => Array(size).fill(null));
+      for (const v of vehicles) {
+        for (const { r, c } of getVehicleCells(v)) grid[r][c] = v.id;
+      }
+      return grid;
+    }
+
+    function isPathClear(v, size, grid) {
+      const { dr, dc } = DIR_VECTORS[v.dir];
+      let r = v.dir === 'D' ? v.r + v.len : (v.dir === 'U' ? v.r - 1 : v.r);
+      let c = v.dir === 'R' ? v.c + v.len : (v.dir === 'L' ? v.c - 1 : v.c);
+      while (r >= 0 && r < size && c >= 0 && c < size) {
+        if (grid[r][c] !== null) return false;
+        r += dr;
+        c += dc;
+      }
+      return true;
+    }
+
+    function findExtractionOrder(size, vehicles, rand) {
+      const remaining = vehicles.slice();
+      const order = [];
+      while (remaining.length > 0) {
+        const grid = buildOccupancyGrid(size, remaining);
+        const free = remaining.filter(v => isPathClear(v, size, grid));
+        if (free.length === 0) return null;
+        const pick = free[Math.floor(rand() * free.length)];
+        order.push(pick);
+        remaining.splice(remaining.indexOf(pick), 1);
+      }
+      return order;
+    }
+
+    function generateLevel(levelNum) {
+      const cfg = getLevelConfig(levelNum);
+      const rand = mulberry32(levelNum * 2654435761 + 918273);
+      const size = cfg.grid;
+      const activeColors = PALETTE.slice(0, cfg.colors).map(c => c.id);
+
+      const vehicles = [];
+      let nextId = 1;
+      const dirs = ['U', 'D', 'L', 'R'];
+      const templates = levelNum <= 2
+        ? [{ type: 'car', len: 2, cap: 4 }, { type: 'van', len: 2, cap: 6 }]
+        : [{ type: 'car', len: 2, cap: 4 }, { type: 'van', len: 2, cap: 6 }, { type: 'bus', len: 3, cap: 8 }];
+
+      let attempts = 0;
+      while (vehicles.length < cfg.targetBuses && attempts < 1400) {
+        attempts++;
+        const tpl = templates[Math.floor(rand() * templates.length)];
+        const dir = dirs[Math.floor(rand() * 4)];
+        const vertical = dir === 'U' || dir === 'D';
+        const maxR = vertical ? size - tpl.len : size - 1;
+        const maxC = vertical ? size - 1 : size - tpl.len;
+        const r = Math.floor(rand() * (maxR + 1));
+        const c = Math.floor(rand() * (maxC + 1));
+
+        const cand = {
+          id: `v${nextId}`,
+          r, c,
+          len: tpl.len,
+          dir,
+          type: tpl.type,
+          cap: tpl.cap,
+          color: activeColors[(nextId - 1) % activeColors.length]
+        };
+
+        const occ = buildOccupancyGrid(size, vehicles);
+        if (getVehicleCells(cand).some(pt => occ[pt.r][pt.c] !== null)) continue;
+        if (!findExtractionOrder(size, [...vehicles, cand], mulberry32(attempts + 77))) continue;
+
+        vehicles.push(cand);
+        nextId++;
+      }
+
+      for (let i = vehicles.length - 1; i > 0; i--) {
+        const j = Math.floor(rand() * (i + 1));
+        const tmp = vehicles[i].color;
+        vehicles[i].color = vehicles[j].color;
+        vehicles[j].color = tmp;
+      }
+
+      const extractionOrder = findExtractionOrder(size, vehicles, rand) || vehicles.slice();
+      const queue = [];
+      let paxSeed = 1;
+
+      let cursor = 0;
+      while (cursor < extractionOrder.length) {
+        const chunkLen = Math.min(cfg.mixWindow, extractionOrder.length - cursor);
+        const chunkBuses = extractionOrder.slice(cursor, cursor + chunkLen);
+        const chunkPax = [];
+        for (const b of chunkBuses) {
+          for (let k = 0; k < b.cap; k++) {
+            chunkPax.push({ color: b.color, seed: paxSeed++ });
+          }
+        }
+        for (let i = chunkPax.length - 1; i > 0; i--) {
+          const j = Math.floor(rand() * (i + 1));
+          const t = chunkPax[i]; chunkPax[i] = chunkPax[j]; chunkPax[j] = t;
+        }
+        queue.push(...chunkPax);
+        cursor += chunkLen;
+      }
+
+      return { level: levelNum, size, label: cfg.label, vehicles, queue };
+    }
+
+    // =========================================================================
+    // AUDIO FEEDBACK
+    // =========================================================================
+    let soundEnabled = localStorage.getItem('busfever_sound') !== 'off';
+    let audioCtx = null;
+
+    function playTone(freq, dur, type = 'sine', vol = 0.042, endFreq = null) {
+      if (!soundEnabled) return;
+      if (!audioCtx) {
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        if (Ctx) audioCtx = new Ctx();
+      }
+      if (!audioCtx) return;
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+      if (endFreq) osc.frequency.exponentialRampToValueAtTime(endFreq, audioCtx.currentTime + dur);
+      gain.gain.setValueAtTime(vol, audioCtx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start();
+      osc.stop(audioCtx.currentTime + dur);
+    }
+
+    const sfx = {
+      drive: () => playTone(210, 0.13, 'triangle', 0.05, 340),
+      bump: () => {
+        playTone(155, 0.09, 'sawtooth', 0.04, 130);
+        setTimeout(() => playTone(135, 0.09, 'sawtooth', 0.035, 110), 80);
+      },
+      board: (step) => playTone(460 + step * 34, 0.05, 'sine', 0.034, 530 + step * 34),
+      depart: () => {
+        playTone(523, 0.09, 'triangle', 0.052, 659);
+        setTimeout(() => playTone(784, 0.14, 'triangle', 0.052), 80);
+      },
+      win: () => [523, 659, 784, 1046].forEach((f, i) => setTimeout(() => playTone(f, 0.16, 'triangle', 0.058), i * 85)),
+      fail: () => [330, 294, 247].forEach((f, i) => setTimeout(() => playTone(f, 0.18, 'sawtooth', 0.042), i * 105))
+    };
+
+    // =========================================================================
+    // GAME STATE
+    // =========================================================================
+    function loadClearedSet() {
+      try { return new Set(JSON.parse(localStorage.getItem('busfever_cleared') || '[]')); }
+      catch { return new Set(); }
+    }
+
+    const state = {
+      level: Number(localStorage.getItem('busfever_level') || 1),
+      cleared: loadClearedSet(),
+      size: 5,
+      label: 'Pengenalan',
+      vehicles: [],
+      queue: [],
+      totalPax: 0,
+      boardedPax: 0,
+      bays: [null, null, null, null, null],
+      vipUnlocked: false,
+      moves: 0,
+      boosters: { undo: 3, shuffle: 2, vip: 1 },
+      undoStack: [],
+      status: 'playing',
+      boardingTimer: null,
+      isAnimatingBoard: false
+    };
+
+    const el = {
+      flyLayer: document.getElementById('flyLayer'),
+      levelPill: document.getElementById('levelPill'),
+      guideBtn: document.getElementById('guideBtn'),
+      restartBtn: document.getElementById('restartBtn'),
+      soundToggle: document.getElementById('soundToggle'),
+      soundIcon: document.getElementById('soundIcon'),
+      themeToggle: document.getElementById('themeToggle'),
+      themeIcon: document.getElementById('themeIcon'),
+      paxRemainingBadge: document.getElementById('paxRemainingBadge'),
+      queueList: document.getElementById('queueList'),
+      bayUsageLabel: document.getElementById('bayUsageLabel'),
+      stationRow: document.getElementById('stationRow'),
+      parkingStage: document.getElementById('parkingStage'),
+      gridCells: document.getElementById('gridCells'),
+      vehiclesLayer: document.getElementById('vehiclesLayer'),
+      lotOverlay: document.getElementById('lotOverlay'),
+      overlayBadge: document.getElementById('overlayBadge'),
+      overlayTitle: document.getElementById('overlayTitle'),
+      overlayDesc: document.getElementById('overlayDesc'),
+      overlayActions: document.getElementById('overlayActions'),
+      difficultyLabel: document.getElementById('difficultyLabel'),
+      movesStat: document.getElementById('movesStat'),
+      boardedStat: document.getElementById('boardedStat'),
+      colorBreakdown: document.getElementById('colorBreakdown'),
+      undoBoosterBtn: document.getElementById('undoBoosterBtn'),
+      shuffleBoosterBtn: document.getElementById('shuffleBoosterBtn'),
+      vipBoosterBtn: document.getElementById('vipBoosterBtn'),
+      undoCount: document.getElementById('undoCount'),
+      shuffleCount: document.getElementById('shuffleCount'),
+      vipCount: document.getElementById('vipCount'),
+      levelGrid: document.getElementById('levelGrid'),
+      clearedSummary: document.getElementById('clearedSummary'),
+      guideModal: document.getElementById('guideModal'),
+      closeGuideBtn: document.getElementById('closeGuideBtn'),
+      busTutBadge: document.getElementById('busTutBadge'),
+      guideTitle: document.getElementById('guideTitle'),
+      busTutBody: document.getElementById('busTutBody'),
+      busTutPrevBtn: document.getElementById('busTutPrevBtn'),
+      busTutNextBtn: document.getElementById('busTutNextBtn'),
+      busTutHideCheck: document.getElementById('busTutHideCheck')
+    };
+
+    function getActiveBayCount() {
+      return state.vipUnlocked ? 5 : 4;
+    }
+
+    // =========================================================================
+    // RENDERING
+    // =========================================================================
+    function renderGridCells() {
+      el.gridCells.style.gridTemplateColumns = `repeat(${state.size}, 1fr)`;
+      el.gridCells.style.gridTemplateRows = `repeat(${state.size}, 1fr)`;
+      let html = '';
+      for (let i = 0; i < state.size * state.size; i++) html += '<div class="lot-cell"></div>';
+      el.gridCells.innerHTML = html;
+    }
+
+    function renderVehicles() {
+      const occ = buildOccupancyGrid(state.size, state.vehicles);
+      const cellPct = 100 / state.size;
+      const pad = 0.55;
+
+      el.vehiclesLayer.innerHTML = '';
+      for (const v of state.vehicles) {
+        const vertical = v.dir === 'U' || v.dir === 'D';
+        const left = v.c * cellPct + pad;
+        const top = v.r * cellPct + pad;
+        const width = (vertical ? 1 : v.len) * cellPct - pad * 2;
+        const height = (vertical ? v.len : 1) * cellPct - pad * 2;
+        const col = COLOR_MAP[v.color];
+        const clear = isPathClear(v, state.size, occ);
+
+        const tile = document.createElement('div');
+        tile.className = 'veh-tile';
+        tile.dataset.id = v.id;
+        tile.dataset.dir = v.dir;
+        tile.style.left = `${left}%`;
+        tile.style.top = `${top}%`;
+        tile.style.width = `${width}%`;
+        tile.style.height = `${height}%`;
+        tile.title = `${col.name} (${v.cap} kursi)${clear ? ' — Jalur bebas' : ' — Terhalang'}`;
+        tile.innerHTML = buildTopDownVehicleSVG(v);
+        el.vehiclesLayer.appendChild(tile);
+      }
+    }
+
+    function renderQueue() {
+      const rem = state.queue.length;
+      el.paxRemainingBadge.textContent = `${rem} Penumpang`;
+      el.boardedStat.textContent = `${state.boardedPax} / ${state.totalPax}`;
+
+      if (rem === 0) {
+        el.queueList.innerHTML = '<span style="font-size:0.78rem;font-weight:700;color:var(--emerald);padding-left:6px;">Semua penumpang telah berangkat!</span>';
+      } else {
+        const visibleCount = Math.min(11, rem);
+        let html = '';
+        for (let i = 0; i < visibleCount; i++) {
+          const p = state.queue[i];
+          html += `
+            <div class="commuter ${i === 0 ? 'front' : ''}" data-qidx="${i}" title="${COLOR_MAP[p.color].name}">
+              ${commuterSVG(p.color, p.seed)}
+            </div>
+          `;
+        }
+        if (rem > visibleCount) html += `<span class="queue-overflow">+${rem - visibleCount}</span>`;
+        el.queueList.innerHTML = html;
+      }
+
+      const counts = {};
+      for (const p of state.queue) counts[p.color] = (counts[p.color] || 0) + 1;
+      const entries = Object.entries(counts);
+      if (entries.length === 0) {
+        el.colorBreakdown.innerHTML = '<span style="font-size:0.76rem;color:var(--emerald);font-weight:600;">Antrean selesai</span>';
+      } else {
+        el.colorBreakdown.innerHTML = entries.map(([cid, n]) => {
+          const col = COLOR_MAP[cid];
+          return `<span class="color-chip"><span class="color-dot" style="background:${col.body};"></span>${col.name}: ${n}</span>`;
+        }).join('');
+      }
+    }
+
+    function renderStationBays() {
+      const activeMax = getActiveBayCount();
+      let used = 0;
+      el.stationRow.innerHTML = '';
+
+      for (let i = 0; i < 5; i++) {
+        const bay = document.createElement('div');
+        const isLocked = i === 4 && !state.vipUnlocked;
+        const bus = state.bays[i];
+        if (bus) used++;
+
+        bay.className = 'bay' + (bus ? ' occupied' : '') + (isLocked ? ' locked' : '');
+        bay.dataset.bay = i;
+
+        if (isLocked) {
+          bay.innerHTML = `<span class="bay-label">VIP<br/>+HALTE</span>`;
+          bay.title = 'Klik untuk membuka Halte VIP';
+          bay.addEventListener('click', useVipBooster);
+        } else if (!bus) {
+          bay.innerHTML = `<span class="bay-label">HALTE<br/>0${i + 1}</span>`;
+        } else {
+          const col = COLOR_MAP[bus.color];
+          let seatsHtml = '';
+          for (let s = 0; s < bus.cap; s++) {
+            const rider = bus.riders[s];
+            const seatCls = `sbus-seat${bus.cap === 8 ? ' cap-8' : ''}${rider ? ' filled' : ''}`;
+            const riderHtml = rider
+              ? `<span class="seated-pax${rider.fresh ? ' pop' : ''}" style="background:${col.roof};--hair:${HAIR_TONES[rider.seed % HAIR_TONES.length]};"></span>`
+              : '';
+            seatsHtml += `<div class="${seatCls}" data-seat="${s}">${riderHtml}</div>`;
+          }
+
+          const busClasses = 'station-bus' + (bus.arriving ? ' arriving' : '') + (bus.departing ? ' departing' : '');
+          bay.innerHTML = `
+            <div class="${busClasses}" data-busbay="${i}" style="background:linear-gradient(180deg, ${col.roof} 0%, ${col.body} 45%, ${col.shade} 100%);">
+              <div class="sbus-lights"><span></span><span></span></div>
+              <div class="sbus-front"></div>
+              <div class="sbus-cabin">${seatsHtml}</div>
+              <span class="sbus-cap-pill">${bus.riders.length}/${bus.cap}</span>
+            </div>
+          `;
+          bus.arriving = false;
+          bus.riders.forEach(r => { r.fresh = false; });
+        }
+        el.stationRow.appendChild(bay);
+      }
+
+      el.bayUsageLabel.textContent = `${used} / ${activeMax} HALTE`;
+    }
+
+    function renderBoostersAndLevels() {
+      el.movesStat.textContent = state.moves;
+      el.levelPill.textContent = `LEVEL ${state.level}`;
+      el.difficultyLabel.textContent = state.label;
+
+      el.undoCount.textContent = state.boosters.undo;
+      el.shuffleCount.textContent = state.boosters.shuffle;
+      el.vipCount.textContent = state.vipUnlocked ? 'AKTIF' : state.boosters.vip;
+
+      el.undoBoosterBtn.disabled = state.boosters.undo <= 0 || state.undoStack.length === 0 || state.status === 'won';
+      el.shuffleBoosterBtn.disabled = state.boosters.shuffle <= 0 || state.vehicles.length < 2 || state.status !== 'playing';
+      el.vipBoosterBtn.disabled = state.vipUnlocked || state.boosters.vip <= 0 || state.status === 'won';
+
+      el.clearedSummary.textContent = `${state.cleared.size} Selesai`;
+      const maxBtn = Math.max(10, state.level + 1);
+      el.levelGrid.innerHTML = '';
+      for (let l = 1; l <= maxBtn; l++) {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'lvl-btn' + (l === state.level ? ' active' : '') + (state.cleared.has(l) ? ' cleared' : '');
+        b.textContent = l;
+        b.addEventListener('click', () => loadLevel(l));
+        el.levelGrid.appendChild(b);
+      }
+    }
+
+    function renderAll() {
+      renderQueue();
+      renderStationBays();
+      renderVehicles();
+      renderBoostersAndLevels();
+    }
+
+    // =========================================================================
+    // PHYSICAL PASSENGER-TO-SEAT FLYING ANIMATION
+    // =========================================================================
+    function animatePassengerToSeat(pax, bayIdx, seatIdx, onLand) {
+      const frontEl = el.queueList.querySelector('.commuter.front');
+      const targetSeatEl = el.stationRow.querySelector(`.bay[data-bay="${bayIdx}"] .sbus-seat[data-seat="${seatIdx}"]`);
+
+      if (!frontEl || !targetSeatEl) {
+        onLand();
+        return;
+      }
+
+      const startRect = frontEl.getBoundingClientRect();
+      const endRect = targetSeatEl.getBoundingClientRect();
+
+      frontEl.classList.add('leaving');
+
+      const flyer = document.createElement('div');
+      flyer.className = 'flying-pax';
+      flyer.innerHTML = commuterSVG(pax.color, pax.seed);
+      flyer.style.left = `${startRect.left + startRect.width / 2}px`;
+      flyer.style.top = `${startRect.top + startRect.height / 2}px`;
+      el.flyLayer.appendChild(flyer);
+
+      // Trigger smooth glide into the exact bus seat
+      requestAnimationFrame(() => {
+        flyer.style.left = `${endRect.left + endRect.width / 2}px`;
+        flyer.style.top = `${endRect.top + endRect.height / 2}px`;
+        flyer.style.transform = 'translate(-50%, -50%) scale(0.72)';
+      });
+
+      state.boardingTimer = setTimeout(() => {
+        flyer.remove();
+        onLand();
+      }, 155);
+    }
+
+    // =========================================================================
+    // GAMEPLAY LOOP
+    // =========================================================================
+    function cloneSnapshot() {
+      return {
+        vehicles: state.vehicles.map(v => ({ ...v })),
+        queue: state.queue.map(p => ({ ...p })),
+        boardedPax: state.boardedPax,
+        bays: state.bays.map(b => (b ? { ...b, riders: b.riders.map(r => ({ ...r })), departing: false } : null)),
+        moves: state.moves
+      };
+    }
+
+    function loadLevel(lvlNum) {
+      clearTimeout(state.boardingTimer);
+      el.flyLayer.innerHTML = '';
+      state.isAnimatingBoard = false;
+
+      const data = generateLevel(lvlNum);
+      state.level = data.level;
+      state.size = data.size;
+      state.label = data.label;
+      state.vehicles = data.vehicles;
+      state.queue = data.queue;
+      state.totalPax = data.queue.length;
+      state.boardedPax = 0;
+      state.bays = [null, null, null, null, null];
+      state.vipUnlocked = false;
+      state.moves = 0;
+      state.boosters = { undo: 3, shuffle: 2, vip: 1 };
+      state.undoStack = [];
+      state.status = 'playing';
+
+      localStorage.setItem('busfever_level', String(state.level));
+      el.lotOverlay.classList.remove('visible');
+
+      renderGridCells();
+      renderAll();
+      notifyParentStats();
+    }
+
+    function findFreeBayIndex() {
+      const limit = getActiveBayCount();
+      for (let i = 0; i < limit; i++) {
+        if (!state.bays[i]) return i;
+      }
+      return -1;
+    }
+
+    function handleVehicleClick(vehId, tileEl) {
+      if (state.status !== 'playing') return;
+      const vIdx = state.vehicles.findIndex(v => v.id === vehId);
+      if (vIdx === -1) return;
+      const v = state.vehicles[vIdx];
+
+      const occ = buildOccupancyGrid(state.size, state.vehicles);
+      if (!isPathClear(v, state.size, occ)) {
+        const { dr, dc } = DIR_VECTORS[v.dir];
+        sfx.bump();
+        tileEl.classList.add('bumped');
+        tileEl.style.transform = `translate(${dc * 7}px, ${dr * 7}px)`;
+        setTimeout(() => {
+          tileEl.style.transform = '';
+          tileEl.classList.remove('bumped');
+        }, 170);
+        return;
+      }
+
+      const bayIdx = findFreeBayIndex();
+      if (bayIdx === -1) {
+        sfx.bump();
+        return;
+      }
+
+      state.undoStack.push(cloneSnapshot());
+      if (state.undoStack.length > 15) state.undoStack.shift();
+
+      state.moves++;
+      sfx.drive();
+
+      const { dr, dc } = DIR_VECTORS[v.dir];
+      tileEl.classList.add('exiting');
+      tileEl.style.transform = `translate(${dc * 140}px, ${dr * 140}px)`;
+
+      state.vehicles.splice(vIdx, 1);
+      state.bays[bayIdx] = {
+        id: v.id,
+        color: v.color,
+        cap: v.cap,
+        riders: [],
+        arriving: true,
+        departing: false
+      };
+
+      setTimeout(() => {
+        renderVehicles();
+        renderStationBays();
+        renderBoostersAndLevels();
+        processBoardingQueue();
+      }, 150);
+    }
+
+    function processBoardingQueue() {
+      if (state.isAnimatingBoard || state.status === 'won') return;
+
+      if (state.queue.length > 0) {
+        const frontPax = state.queue[0];
+        const bayIdx = state.bays.findIndex(b => b && !b.departing && b.color === frontPax.color && b.riders.length < b.cap);
+
+        if (bayIdx !== -1) {
+          state.isAnimatingBoard = true;
+          const bus = state.bays[bayIdx];
+          const targetSeatIdx = bus.riders.length;
+
+          animatePassengerToSeat(frontPax, bayIdx, targetSeatIdx, () => {
+            const boarded = state.queue.shift();
+            if (!boarded) {
+              state.isAnimatingBoard = false;
+              return;
+            }
+            state.boardedPax++;
+            boarded.fresh = true;
+            bus.riders.push(boarded);
+            sfx.board(bus.riders.length);
+
+            if (window.PlayLabSDK && PlayLabSDK.isMultiplayer()) {
+              PlayLabSDK.reportProgress({
+                score: state.boardedPax * 10,
+                progress: Math.round((state.boardedPax / Math.max(1, state.totalPax)) * 100),
+                detail: `${state.boardedPax}/${state.totalPax} penumpang · ${state.moves} langkah`
+              });
+            }
+
+            renderQueue();
+            renderStationBays();
+
+            if (bus.riders.length >= bus.cap) {
+              bus.departing = true;
+              sfx.depart();
+              renderStationBays();
+
+              state.boardingTimer = setTimeout(() => {
+                state.bays[bayIdx] = null;
+                state.isAnimatingBoard = false;
+                renderStationBays();
+                processBoardingQueue();
+              }, 340);
+            } else {
+              state.isAnimatingBoard = false;
+              processBoardingQueue();
+            }
+          });
+          return;
+        }
+      }
+
+      checkEndState();
+    }
+
+    function checkEndState() {
+      if (state.bays.some(b => b && b.departing)) return;
+
+      if (state.queue.length === 0 && state.vehicles.length === 0 && state.bays.every(b => !b)) {
+        state.status = 'won';
+        state.cleared.add(state.level);
+        localStorage.setItem('busfever_cleared', JSON.stringify([...state.cleared]));
+        sfx.win();
+        renderBoostersAndLevels();
+        notifyParentStats();
+        if (window.PlayLabSDK && PlayLabSDK.isMultiplayer()) {
+          const finalScore = Math.max(100, state.totalPax * 20 - state.moves * 3);
+          PlayLabSDK.reportProgress({
+            score: finalScore,
+            progress: 100,
+            detail: `Level ${state.level} selesai (${state.moves} langkah)`,
+            finished: true,
+            won: true
+          });
+        }
+        showOverlay(true);
+        return;
+      }
+
+      if (findFreeBayIndex() === -1 && state.queue.length > 0) {
+        const frontColor = state.queue[0].color;
+        const canBoard = state.bays.some(b => b && !b.departing && b.color === frontColor && b.riders.length < b.cap);
+        if (!canBoard) {
+          state.status = 'jammed';
+          sfx.fail();
+          renderBoostersAndLevels();
+          showOverlay(false);
+        }
+      }
+    }
+
+    function showOverlay(won) {
+      el.lotOverlay.classList.add('visible');
+      el.overlayBadge.className = 'overlay-badge' + (won ? '' : ' fail');
+
+      if (won) {
+        el.overlayBadge.textContent = `LEVEL ${state.level} SELESAI`;
+        el.overlayTitle.textContent = 'Terminal Lancar!';
+        el.overlayDesc.textContent = `Semua ${state.totalPax} penumpang berhasil berangkat dalam ${state.moves} langkah.`;
+        el.overlayActions.innerHTML = `
+          <button type="button" class="btn btn-ghost" id="ovReplayBtn">Ulangi</button>
+          <button type="button" class="btn btn-primary" id="ovNextBtn">Level ${state.level + 1} &rarr;</button>
+        `;
+        document.getElementById('ovReplayBtn').addEventListener('click', () => loadLevel(state.level));
+        document.getElementById('ovNextBtn').addEventListener('click', () => loadLevel(state.level + 1));
+      } else {
+        el.overlayBadge.textContent = 'HALTE PENUH';
+        el.overlayTitle.textContent = 'Slot Halte Macet!';
+        el.overlayDesc.textContent = 'Semua slot halte terisi, tapi warna penumpang terdepan tidak cocok.';
+        const canVip = !state.vipUnlocked && state.boosters.vip > 0;
+        const canUndo = state.boosters.undo > 0 && state.undoStack.length > 0;
+        el.overlayActions.innerHTML = `
+          ${canVip ? '<button type="button" class="btn btn-primary" id="ovVipBtn">Buka Halte VIP</button>' : ''}
+          ${canUndo ? '<button type="button" class="btn btn-ghost" id="ovUndoBtn">Undo Langkah</button>' : ''}
+          <button type="button" class="btn ${canVip ? 'btn-ghost' : 'btn-primary'}" id="ovRetryBtn">Ulangi Level</button>
+        `;
+        document.getElementById('ovVipBtn')?.addEventListener('click', () => {
+          el.lotOverlay.classList.remove('visible');
+          useVipBooster();
+        });
+        document.getElementById('ovUndoBtn')?.addEventListener('click', () => {
+          el.lotOverlay.classList.remove('visible');
+          useUndoBooster();
+        });
+        document.getElementById('ovRetryBtn').addEventListener('click', () => loadLevel(state.level));
+      }
+    }
+
+    // =========================================================================
+    // BOOSTERS
+    // =========================================================================
+    function useUndoBooster() {
+      if (state.boosters.undo <= 0 || state.undoStack.length === 0 || state.status === 'won') return;
+      clearTimeout(state.boardingTimer);
+      el.flyLayer.innerHTML = '';
+      state.isAnimatingBoard = false;
+
+      const snap = state.undoStack.pop();
+      state.vehicles = snap.vehicles;
+      state.queue = snap.queue;
+      state.boardedPax = snap.boardedPax;
+      state.bays = snap.bays;
+      state.moves = snap.moves;
+      state.boosters.undo--;
+      state.status = 'playing';
+
+      el.lotOverlay.classList.remove('visible');
+      renderAll();
+      processBoardingQueue();
+    }
+
+    function useShuffleBooster() {
+      if (state.boosters.shuffle <= 0 || state.vehicles.length < 2 || state.status !== 'playing') return;
+      const byCap = new Map();
+      for (const v of state.vehicles) {
+        if (!byCap.has(v.cap)) byCap.set(v.cap, []);
+        byCap.get(v.cap).push(v);
+      }
+
+      const occ = buildOccupancyGrid(state.size, state.vehicles);
+      const wantedColor = state.queue[0]?.color;
+
+      for (const group of byCap.values()) {
+        if (group.length < 2) continue;
+        const freeVeh = group.find(v => isPathClear(v, state.size, occ) && v.color !== wantedColor);
+        const matchVeh = group.find(v => !isPathClear(v, state.size, occ) && v.color === wantedColor);
+        if (freeVeh && matchVeh) {
+          const tmp = freeVeh.color;
+          freeVeh.color = matchVeh.color;
+          matchVeh.color = tmp;
+        } else {
+          const first = group[0].color;
+          for (let i = 0; i < group.length - 1; i++) group[i].color = group[i + 1].color;
+          group[group.length - 1].color = first;
+        }
+      }
+
+      state.boosters.shuffle--;
+      sfx.depart();
+      renderAll();
+    }
+
+    function useVipBooster() {
+      if (state.vipUnlocked || state.boosters.vip <= 0 || state.status === 'won') return;
+      state.vipUnlocked = true;
+      state.boosters.vip--;
+      state.status = 'playing';
+      el.lotOverlay.classList.remove('visible');
+      sfx.depart();
+      renderStationBays();
+      renderBoostersAndLevels();
+    }
+
+    // =========================================================================
+    // EVENTS & SHELL BRIDGE
+    // =========================================================================
+    el.vehiclesLayer.addEventListener('click', (e) => {
+      const tile = e.target.closest('.veh-tile');
+      if (!tile) return;
+      handleVehicleClick(tile.dataset.id, tile);
+    });
+
+    el.restartBtn.addEventListener('click', () => loadLevel(state.level));
+    el.undoBoosterBtn.addEventListener('click', useUndoBooster);
+    el.shuffleBoosterBtn.addEventListener('click', useShuffleBooster);
+    el.vipBoosterBtn.addEventListener('click', useVipBooster);
+
+    // =========================================================================
+    // INTERACTIVE PRE-GAME TUTORIAL
+    // =========================================================================
+    let busTutStep = 0;
+    let busDemoOut = false;
+
+    const BUS_TUT_STEPS = [
+      {
+        title: '1. Tentang Bus Traffic Fever',
+        render: () => `
+          <p>
+            <strong>Bus Traffic Fever</strong> adalah game puzzle kemacetan terminal dan pencocokan warna penumpang. Tugas Anda adalah mengurai parkiran agar semua penumpang naik ke kendaraan yang warnanya sesuai.
+          </p>
+          <div class="tut-flow-strip">
+            <div class="tut-flow-item">
+              <strong>1. Cek Antrean</strong>
+              <span>Lihat warna penumpang paling depan di GATE.</span>
+            </div>
+            <div class="tut-flow-item">
+              <strong>2. Keluarkan Bus</strong>
+              <span>Klik kendaraan yang jalurnya bebas menuju halte.</span>
+            </div>
+            <div class="tut-flow-item">
+              <strong>3. Penuh &rarr; Jalan</strong>
+              <span>Begitu kursi penuh (4/6/8), bus berangkat!</span>
+            </div>
+          </div>
+          <div class="guide-step">
+            <span class="guide-num">i</span>
+            <div><strong>3 Jenis Kendaraan:</strong> Sedan memuat <strong>4</strong> penumpang, Van memuat <strong>6</strong> penumpang, dan Bus Kota panjang memuat <strong>8</strong> penumpang.</div>
+          </div>
+        `
+      },
+      {
+        title: '2. Coba Langsung: Arah Keluar Bus',
+        render: () => `
+          <p>
+            Setiap kendaraan hanya bisa melaju <strong>lurus mengikuti arah kaca depan &amp; panahnya</strong>. Coba klik bus <strong>Merah</strong> (terhalang) lalu klik bus <strong>Biru</strong> (jalur bebas)!
+          </p>
+          <div class="tut-demo-yard">
+            <div class="tut-mini-grid">
+              <div class="tut-demo-veh" id="demoBlockedBus" style="left:14px;top:48px;width:96px;height:46px;">
+                ${buildTopDownVehicleSVG({ color: 'red', type: 'van', len: 2, dir: 'R', cap: 6 })}
+              </div>
+              <div class="tut-demo-veh ${busDemoOut ? 'out' : ''}" id="demoFreeBus" style="left:118px;top:18px;width:46px;height:96px;">
+                ${buildTopDownVehicleSVG({ color: 'blue', type: 'car', len: 2, dir: 'U', cap: 4 })}
+              </div>
+            </div>
+            <div class="tut-demo-msg" id="busDemoMsg">
+              ${busDemoOut
+                ? '<span style="color:#4ade80;">Tepat! Bus Biru keluar, sekarang jalur Bus Merah pun terbuka!</span>'
+                : 'Klik bus di atas untuk mencoba mana yang bisa keluar.'}
+            </div>
+          </div>
+        `
+      },
+      {
+        title: '3. Halte Tunggu & Bantuan Taktis',
+        render: () => `
+          <p>
+            Anda memiliki <strong>4 slot halte</strong> di bagian atas. Jika semua slot terisi bus yang warnanya tidak cocok dengan penumpang terdepan, terminal menjadi macet!
+          </p>
+          <div class="guide-step">
+            <span class="guide-num">1</span>
+            <div><strong>Undo Langkah:</strong> Batalkan bus terakhir jika salah urutan mengeluarkan kendaraan.</div>
+          </div>
+          <div class="guide-step">
+            <span class="guide-num">2</span>
+            <div><strong>Acak Warna Bus:</strong> Tukar warna kendaraan yang masih di parkiran agar lebih cepat cocok dengan antrean depan.</div>
+          </div>
+          <div class="guide-step">
+            <span class="guide-num">3</span>
+            <div><strong>Buka Halte VIP:</strong> Tambah slot parkir ke-5 saat halte hampir penuh!</div>
+          </div>
+        `
+      }
+    ];
+
+    function renderBusTutStep() {
+      const s = BUS_TUT_STEPS[busTutStep];
+      el.busTutBadge.textContent = `${busTutStep + 1} / ${BUS_TUT_STEPS.length}`;
+      el.guideTitle.textContent = s.title;
+      el.busTutBody.innerHTML = s.render();
+      el.busTutPrevBtn.style.visibility = busTutStep === 0 ? 'hidden' : 'visible';
+      el.busTutNextBtn.textContent = busTutStep === BUS_TUT_STEPS.length - 1 ? 'Mulai Bermain' : 'Lanjut';
+
+      const blockedEl = document.getElementById('demoBlockedBus');
+      const freeEl = document.getElementById('demoFreeBus');
+      const msgEl = document.getElementById('busDemoMsg');
+
+      if (blockedEl && msgEl) {
+        blockedEl.addEventListener('click', () => {
+          if (!busDemoOut) {
+            sfx.bump();
+            blockedEl.style.transform = 'translateX(6px)';
+            setTimeout(() => { blockedEl.style.transform = ''; }, 160);
+            msgEl.innerHTML = '<span style="color:#fda4af;">Terhalang oleh Bus Biru! Keluarkan Bus Biru terlebih dulu.</span>';
+          } else {
+            sfx.drive();
+            blockedEl.classList.add('out');
+            msgEl.innerHTML = '<span style="color:#4ade80;">Hebat! Kedua bus berhasil keluar dari kemacetan!</span>';
+          }
+        });
+      }
+
+      if (freeEl && msgEl) {
+        freeEl.addEventListener('click', () => {
+          if (busDemoOut) return;
+          busDemoOut = true;
+          sfx.drive();
+          freeEl.style.transform = 'translateY(-110px)';
+          freeEl.style.opacity = '0';
+          msgEl.innerHTML = '<span style="color:#4ade80;">Tepat! Jalur terbuka — sekarang klik Bus Merah juga!</span>';
+        });
+      }
+    }
+
+    function openGuideModal() {
+      busTutStep = 0;
+      busDemoOut = false;
+      el.busTutHideCheck.checked = localStorage.getItem('busfever_hide_guide') === '1';
+      renderBusTutStep();
+      el.guideModal.classList.add('open');
+    }
+
+    function closeGuide() {
+      if (el.busTutHideCheck.checked) localStorage.setItem('busfever_hide_guide', '1');
+      else localStorage.removeItem('busfever_hide_guide');
+      el.guideModal.classList.remove('open');
+    }
+
+    el.guideBtn.addEventListener('click', openGuideModal);
+    el.closeGuideBtn.addEventListener('click', closeGuide);
+    el.guideModal.addEventListener('click', (e) => {
+      if (e.target === el.guideModal) closeGuide();
+    });
+    el.busTutPrevBtn.addEventListener('click', () => {
+      if (busTutStep > 0) { busTutStep--; renderBusTutStep(); }
+    });
+    el.busTutNextBtn.addEventListener('click', () => {
+      if (busTutStep < BUS_TUT_STEPS.length - 1) { busTutStep++; renderBusTutStep(); }
+      else closeGuide();
+    });
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && el.guideModal.classList.contains('open')) closeGuide();
+    });
+
+    function syncSoundUI() {
+      el.soundIcon.innerHTML = soundEnabled
+        ? '<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/>'
+        : '<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/>';
+    }
+    syncSoundUI();
+
+    el.soundToggle.addEventListener('click', () => {
+      soundEnabled = !soundEnabled;
+      localStorage.setItem('busfever_sound', soundEnabled ? 'on' : 'off');
+      syncSoundUI();
+    });
+
+    function applyTheme(theme) {
+      document.documentElement.setAttribute('data-theme', theme);
+      localStorage.setItem('busfever_theme', theme);
+      el.themeIcon.innerHTML = theme === 'dark'
+        ? '<circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/>'
+        : '<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>';
+    }
+    applyTheme(localStorage.getItem('busfever_theme') || 'light');
+
+    el.themeToggle.addEventListener('click', () => {
+      const current = document.documentElement.getAttribute('data-theme');
+      applyTheme(current === 'dark' ? 'light' : 'dark');
+    });
+
+    const urlParams = new URLSearchParams(window.location.search);
+    if (urlParams.get('embed') === '1') {
+      document.documentElement.classList.add('is-embedded');
+      const parentTheme = urlParams.get('theme');
+      if (parentTheme === 'dark' || parentTheme === 'light') applyTheme(parentTheme);
+    }
+
+    window.addEventListener('message', (e) => {
+      if (e.data && e.data.type === 'SET_THEME') applyTheme(e.data.theme);
+    });
+
+    function notifyParentStats() {
+      if (window.parent && window.parent !== window) {
+        window.parent.postMessage({
+          type: 'MODULE_STATS',
+          module: 'bus-fever',
+          level: state.level,
+          cleared: state.cleared.size
+        }, '*');
+      }
+    }
+
+    if (window.PlayLabSDK) {
+      PlayLabSDK.on('rematch', () => loadLevel(state.level));
+      PlayLabSDK.on('config', () => {
+        if (PlayLabSDK.isMultiplayer()) loadLevel((PlayLabSDK.seed % 6) + 1);
+      });
+    }
+
+    loadLevel(window.PlayLabSDK && PlayLabSDK.isMultiplayer() ? ((PlayLabSDK.seed % 6) + 1) : state.level);
+    if (localStorage.getItem('busfever_hide_guide') !== '1') {
+      openGuideModal();
+    }
+  </script>
+</body>
+</html>

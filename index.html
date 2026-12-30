@@ -1,0 +1,1080 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Ulinkeun (ᮅᮜᮤᮔ᮪ᮊᮩᮔ᮪) — Ruang Permainan Web Interaktif</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%23065f46'/%3E%3Cstop offset='60%25' stop-color='%230f766e'/%3E%3Cstop offset='100%25' stop-color='%23d97706'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='16' fill='url(%23g)'/%3E%3Cpath d='M22 14 C36 16 47 26 45 40 C44 47 38 51 31 51 C24 51 20 46 21 39 C22 33 27 31 31 33 C28 36 29 41 33 41 C37 41 38 35 35 29 C32 23 26 19 20 18 Z' fill='%23fef3c7'/%3E%3Ccircle cx='32' cy='25' r='3' fill='%23fbbf24'/%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700&family=Noto+Sans+Sundanese:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="assets/shell.css" />
+</head>
+<body>
+  <!-- Poki-style Floating Pill Header (docks full-width cleanly when playing a game) -->
+  <header class="shell-header">
+    <div class="shell-pill">
+      <button type="button" class="shell-brand" id="brandHomeBtn" title="Kembali ke Beranda Ulinkeun">
+        <div class="shell-logo" aria-hidden="true">
+          <svg width="23" height="23" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M18 11 C36 12 49 23 48 39 C47 48 40 53 31 53 C22 53 17 47 18 39 C19 33 24 30 29 32 C26 35 27 42 32 42 C37 42 39 36 37 29 C34 21 26 16 16 16 Z" fill="#fef3c7"/>
+            <polygon points="24,22 35,28 24,34" fill="#fbbf24"/>
+            <circle cx="41" cy="20" r="2.6" fill="#fbbf24"/>
+            <circle cx="44" cy="27" r="2.2" fill="#fde68a"/>
+          </svg>
+        </div>
+        <div>
+          <span class="shell-brand-name">Ulinkeun</span>
+          <span class="shell-brand-sunda" lang="su" title="Aksara Sunda: Ulinkeun">ᮅᮜᮤᮔ᮪ᮊᮩᮔ᮪</span>
+        </div>
+      </button>
+
+      <!-- In-Game Quick Switcher (shown only when inside a game) -->
+      <nav class="in-game-nav" aria-label="Navigasi modul aktif">
+        <button type="button" class="pill-icon-btn" id="navHomeBtn" title="Kembali ke Beranda">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/>
+            <rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>
+          </svg>
+          <span class="btn-txt-sm">Beranda</span>
+        </button>
+        <select id="moduleSwitcher" class="module-switcher" aria-label="Pindah langsung ke modul game">
+          <option value="home">Pilih Modul...</option>
+        </select>
+      </nav>
+
+      <span class="pill-divider" aria-hidden="true"></span>
+
+      <!-- Compact Icon Tools (Poki-style quick icons) -->
+      <div class="pill-tools">
+        <button type="button" class="pill-icon-btn active home-only-tool" id="sortPopBtn" title="Urutkan berdasarkan paling sering dimainkan">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/>
+          </svg>
+        </button>
+
+        <button type="button" class="pill-icon-btn home-only-tool" id="toggleFilterBtn" title="Filter kategori &amp; pencarian">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>
+          </svg>
+        </button>
+
+        <button type="button" class="pill-icon-btn home-only-tool active" id="animToggleBtn" title="Aktifkan atau jeda animasi pratinjau live">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="m12 3-1.9 5.8a2 2 0 0 1-1.3 1.3L3 12l5.8 1.9a2 2 0 0 1 1.3 1.3L12 21l1.9-5.8a2 2 0 0 1 1.3-1.3L21 12l-5.8-1.9a2 2 0 0 1-1.3-1.3L12 3Z"/>
+          </svg>
+        </button>
+
+        <button type="button" class="pill-icon-btn" id="mabarBtn" title="Mode Mabar Lokal &amp; Online (2–8 Pemain)">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/>
+            <circle cx="9" cy="7" r="4"/>
+            <path d="M22 21v-2a4 4 0 0 0-3-3.87"/>
+            <path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+          </svg>
+          <span class="btn-txt-sm" id="mabarBtnText">Mabar</span>
+        </button>
+
+        <button type="button" class="pill-icon-btn" id="themeToggleBtn" title="Ganti tema terang / gelap" aria-label="Ganti tema">
+          <svg id="shellThemeIcon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+          </svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Live Multi-Player Match Bar (Shown in Local or Online Multi-Player) -->
+  <div class="mp-bar" id="mpBar">
+    <div class="mp-bar-inner">
+      <div class="mp-roster-strip" id="mpRosterStrip"></div>
+      <div class="mp-center"><span class="mp-status-pill" id="mpStatusPill">Siap Mabar</span></div>
+      <div class="mp-bar-actions">
+        <button type="button" class="mp-mini-btn primary" id="mpNextTurnBtn" style="display:none;">Giliran Berikutnya</button>
+        <button type="button" class="mp-mini-btn" id="mpLeaderboardBtn">Klasemen</button>
+        <button type="button" class="mp-mini-btn" id="mpRematchBtn">Ronde Baru</button>
+        <button type="button" class="mp-mini-btn" id="mpRoomManageBtn">Room</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Poki-Style Bento Mosaic Homepage -->
+  <main class="lobby-view" id="lobbyView">
+    <!-- Collapsible Search & Category Filter Drawer -->
+    <section class="discovery-drawer" id="discoveryDrawer" aria-label="Filter dan pencarian modul">
+      <div class="filter-pills" id="filterPills">
+        <button type="button" class="f-pill active" data-cat="all" id="allCatPill">Semua</button>
+        <button type="button" class="f-pill" data-cat="Pesta & Mabar">Pesta &amp; Mabar</button>
+        <button type="button" class="f-pill" data-cat="Strategi & AI">Strategi &amp; AI</button>
+        <button type="button" class="f-pill" data-cat="Puzzle & Logika">Puzzle &amp; Logika</button>
+        <button type="button" class="f-pill" data-cat="Arkade & Aksi">Arkade &amp; Aksi</button>
+        <button type="button" class="f-pill" data-cat="Fokus & Memori">Fokus &amp; Memori</button>
+      </div>
+      <input type="search" id="searchInput" class="search-input" placeholder="Cari permainan..." aria-label="Cari permainan" />
+    </section>
+
+    <!-- Dynamic Bento Grid: Most Played Modules Automatically Expand to Large 2×2 Hero Tiles! -->
+    <section class="bento-grid" id="modulesGrid" aria-label="Galeri modul permainan"></section>
+
+    <!-- Neutral, Future-Proof About Strip -->
+    <section class="about-card">
+      <div>
+        <div class="about-title">
+          <span>Ulinkeun</span>
+          <span class="about-sunda" lang="su">ᮅᮜᮤᮔ᮪ᮊᮩᮔ᮪</span>
+        </div>
+        <p class="about-desc">
+          Ruang permainan web modular lintas genre — mulai dari permainan pesta &amp; papan mabar 2–8 pemain, strategi AI, puzzle logika, tantangan kecepatan, hingga arkade real-time. Modul yang paling sering Anda kunjungi dan mainkan otomatis tampil berukuran paling besar di beranda.
+        </p>
+      </div>
+      <div class="about-stats">
+        <div class="about-pill">
+          <strong id="totalModulesStat">0</strong>
+          <span>Modul Aktif</span>
+        </div>
+        <div class="about-pill">
+          <strong id="totalPlaysStat">0&times;</strong>
+          <span>Total Dimainkan</span>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Active Module Viewport -->
+  <section class="stage-view" id="stageView" aria-label="Area modul permainan aktif">
+    <iframe id="moduleFrame" class="module-frame" title="Modul Permainan Aktif" allow="fullscreen"></iframe>
+  </section>
+
+  <!-- Unified Multiplayer Hub Modal (2–8 Players) -->
+  <div class="mp-modal-bg" id="mpModalBg" role="dialog" aria-modal="true" aria-labelledby="mpModalTitle">
+    <div class="mp-modal">
+      <div class="mp-modal-head">
+        <h2 id="mpModalTitle">Ulinkeun Mabar Hub (Lokal &amp; Online)</h2>
+        <button type="button" class="shell-btn" id="closeMpModalBtn" aria-label="Tutup">&times;</button>
+      </div>
+      <div class="mp-tabs" id="mpTabs">
+        <button type="button" class="mp-tab" data-pane="solo">Solo</button>
+        <button type="button" class="mp-tab active" data-pane="local">Lokal 1 Perangkat</button>
+        <button type="button" class="mp-tab" data-pane="online">Online Beda Perangkat</button>
+      </div>
+      <div class="mp-modal-body">
+        <div class="mp-alert" id="mpAlert"></div>
+
+        <div class="mp-pane" id="pane-solo">
+          <div class="mp-info-box">Kembali ke mode <strong>1 Pemain (Solo)</strong>. Semua modul dapat dimainkan melawan Bot/AI atau mengejar rekor pribadi.</div>
+          <button type="button" class="mp-btn-full" id="applySoloBtn">Aktifkan Mode Solo</button>
+        </div>
+
+        <div class="mp-pane active" id="pane-local">
+          <div class="mp-info-box">
+            <strong>Mabar Lokal 1 Perangkat (2–8 Pemain, 100% Offline):</strong><br/>
+            &bull; Pilih hingga <strong>8 pemain</strong> (default <strong>5 pemain</strong>) untuk turnamen bergantian (<em>Pass &amp; Play</em>) dengan soal/papan identik + papan klasemen live!<br/>
+            &bull; Khusus <strong>2 pemain</strong> di <em>Reversi AI</em> &amp; <em>Snake Arena</em>, langsung duel di 1 layar.
+          </div>
+          <div class="mp-field">
+            <label for="localCountSel">Jumlah Pemain Lokal</label>
+            <select id="localCountSel" class="mp-input">
+              <option value="2">2 Pemain</option>
+              <option value="3">3 Pemain</option>
+              <option value="4">4 Pemain</option>
+              <option value="5" selected>5 Pemain (Rekomendasi Grup)</option>
+              <option value="6">6 Pemain</option>
+              <option value="7">7 Pemain</option>
+              <option value="8">8 Pemain (Maksimal)</option>
+            </select>
+          </div>
+          <div class="mp-names-grid" id="localNamesGrid"></div>
+          <button type="button" class="mp-btn-full" id="applyLocalBtn">Aktifkan Mabar Lokal</button>
+        </div>
+
+        <div class="mp-pane" id="pane-online">
+          <div class="mp-info-box">
+            <strong>Mabar Online Hingga 8 Pemain / Room:</strong> Buat 1 Room lalu bagikan kodenya — teman-teman bisa bergabung bersama dan bersaing di papan klasemen live di seluruh modul permainan!
+          </div>
+          <div class="mp-grid-2" id="onlineTopRow">
+            <div class="mp-field">
+              <label for="onlineNameIn">Nama Anda</label>
+              <input id="onlineNameIn" class="mp-input" type="text" value="Pemain" maxlength="16" />
+            </div>
+            <div class="mp-field" id="transportField">
+              <label for="transportSel">Jalur Koneksi</label>
+              <select id="transportSel" class="mp-input">
+                <option value="peerjs" selected>Internet Langsung (PeerJS)</option>
+                <option value="ws">Server Lokal LAN (node server.js)</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="mp-field" id="wsUrlField" style="display:none;">
+            <label for="wsUrlIn">Alamat Server Lokal (WebSocket)</label>
+            <input id="wsUrlIn" class="mp-input" type="text" value="ws://localhost:3000" />
+            <span style="font-size:0.72rem;color:var(--text-muted);">Jalankan <code>node server.js</code> di folder <code>game-studio</code> — mendukung hingga 8 pemain per Room.</span>
+          </div>
+
+          <div class="mp-room-code-box" id="roomCodeBox">
+            <span style="font-size:0.75rem;color:var(--text-muted);font-weight:600;">Bagikan Kode Room ini (maks 8 pemain):</span>
+            <div class="mp-code-big" id="roomCodeDisplay">UL0000</div>
+            <div class="mp-room-members" id="roomMembersList"></div>
+            <button type="button" class="mp-mini-btn" id="copyCodeBtn" style="align-self:center;margin-top:4px;">Salin Kode Room</button>
+          </div>
+
+          <div class="mp-grid-2">
+            <button type="button" class="mp-btn-full" id="createRoomBtn">Buat Room Baru</button>
+            <div style="display:flex;gap:6px;">
+              <input id="joinCodeIn" class="mp-input" type="text" placeholder="Kode (UL...)" maxlength="8" style="flex:1;min-width:0;text-transform:uppercase;" />
+              <button type="button" class="mp-btn-full secondary" id="joinRoomBtn" style="padding:0 14px;">Gabung</button>
+            </div>
+          </div>
+
+          <button type="button" class="mp-btn-full danger" id="disconnectOnlineBtn" style="display:none;">Keluar dari Room Online</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Live Leaderboard Modal -->
+  <div class="mp-modal-bg" id="lbModalBg" role="dialog" aria-modal="true" aria-labelledby="lbModalTitle">
+    <div class="mp-modal">
+      <div class="mp-modal-head">
+        <h2 id="lbModalTitle">Papan Klasemen Mabar</h2>
+        <button type="button" class="shell-btn" id="closeLbModalBtn" aria-label="Tutup">&times;</button>
+      </div>
+      <div class="mp-modal-body" id="lbModalBody"></div>
+    </div>
+  </div>
+
+  <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+  <script src="assets/multiplayer.js"></script>
+  <script>
+    // =========================================================================
+    // MODULAR GAME CATALOG (Add new modules here anytime — layout auto-adapts!)
+    // =========================================================================
+    const CATALOG = [
+      {
+        id: 'tebak-gambar',
+        title: 'Tebak Gambar',
+        category: 'Pesta & Mabar',
+        bg: 'linear-gradient(135deg, #0f766e, #2563eb)',
+        src: 'modules/tebak-gambar/index.html',
+        svg: `
+          <svg viewBox="0 0 220 145" xmlns="http://www.w3.org/2000/svg">
+            <rect x="24" y="14" width="172" height="108" rx="12" fill="#fffdf9" stroke="rgba(15,23,42,0.18)" stroke-width="2"/>
+            <rect x="34" y="24" width="152" height="88" rx="7" fill="#f8fafc"/>
+            <!-- Animated live house sketch stroke -->
+            <path class="anim-draw-stroke" d="M68 100 V62 H144 V100 H68 M58 62 L106 30 L154 62" fill="none" stroke="#334155" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+            <path class="anim-draw-stroke2" d="M97 100 V78 H115 V100 M78 72 H90 V84 H78 Z" fill="none" stroke="#e11d48" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+            <!-- Moving paintbrush -->
+            <g class="anim-draw-brush">
+              <path d="M142 30 L166 10 L172 16 L148 36 Z" fill="#d97706"/>
+              <path d="M137 37 L142 30 L148 36 L140 41 Z" fill="#e11d48"/>
+            </g>
+            <!-- Palette dots -->
+            <circle cx="48" cy="128" r="5" fill="#e11d48"/><circle cx="64" cy="128" r="5" fill="#f59e0b"/>
+            <circle cx="80" cy="128" r="5" fill="#10b981"/><circle cx="96" cy="128" r="5" fill="#2563eb"/>
+            <rect x="114" y="122" width="66" height="12" rx="6" fill="rgba(255,255,255,0.28)"/>
+          </svg>`
+      },
+      {
+        id: 'ular-tangga',
+        title: 'Ular Tangga',
+        category: 'Pesta & Mabar',
+        bg: 'linear-gradient(135deg, #166534, #0284c7)',
+        src: 'modules/ular-tangga/index.html',
+        svg: `
+          <svg viewBox="0 0 210 145" xmlns="http://www.w3.org/2000/svg">
+            <rect x="26" y="14" width="158" height="114" rx="12" fill="#475569" stroke="rgba(255,255,255,0.35)" stroke-width="2"/>
+            <g>
+              <rect x="34" y="22" width="33" height="29" rx="4" fill="#fef08a"/><rect x="70" y="22" width="33" height="29" rx="4" fill="#eef5eb"/>
+              <rect x="106" y="22" width="33" height="29" rx="4" fill="#ede9fe"/><rect x="142" y="22" width="33" height="29" rx="4" fill="#f8f5ec"/>
+              <rect x="34" y="55" width="33" height="29" rx="4" fill="#eef5eb"/><rect x="70" y="55" width="33" height="29" rx="4" fill="#ffedd5"/>
+              <rect x="106" y="55" width="33" height="29" rx="4" fill="#f8f5ec"/><rect x="142" y="55" width="33" height="29" rx="4" fill="#ede9fe"/>
+              <rect x="34" y="88" width="33" height="29" rx="4" fill="#bbf7d0"/><rect x="70" y="88" width="33" height="29" rx="4" fill="#f8f5ec"/>
+              <rect x="106" y="88" width="33" height="29" rx="4" fill="#eef5eb"/><rect x="142" y="88" width="33" height="29" rx="4" fill="#f8f5ec"/>
+            </g>
+            <!-- Ladder -->
+            <line x1="78" y1="104" x2="112" y2="38" stroke="#15803d" stroke-width="4" stroke-linecap="round"/>
+            <line x1="90" y1="108" x2="124" y2="42" stroke="#15803d" stroke-width="4" stroke-linecap="round"/>
+            <line x1="84" y1="90" x2="96" y2="94" stroke="#166534" stroke-width="3"/>
+            <line x1="95" y1="70" x2="107" y2="74" stroke="#166534" stroke-width="3"/>
+            <line x1="106" y1="50" x2="118" y2="54" stroke="#166534" stroke-width="3"/>
+            <!-- Snake -->
+            <path d="M156 36 C170 54, 134 74, 152 102" fill="none" stroke="#e11d48" stroke-width="6" stroke-linecap="round"/>
+            <circle cx="156" cy="36" r="5" fill="#e11d48"/>
+            <!-- Animated hopping pawns -->
+            <circle class="anim-pawn-hop" cx="50" cy="102" r="8" fill="#e11d48" stroke="#ffffff" stroke-width="2"/>
+            <circle class="anim-pawn-hop2" cx="86" cy="69" r="8" fill="#2563eb" stroke="#ffffff" stroke-width="2"/>
+            <!-- Floating Dice -->
+            <g class="anim-dice-pop">
+              <rect x="150" y="92" width="26" height="26" rx="6" fill="#ffffff" stroke="#0f172a" stroke-width="1.6"/>
+              <circle cx="158" cy="100" r="2.2" fill="#e11d48"/><circle cx="168" cy="100" r="2.2" fill="#e11d48"/>
+              <circle cx="163" cy="105" r="2.2" fill="#e11d48"/>
+              <circle cx="158" cy="110" r="2.2" fill="#e11d48"/><circle cx="168" cy="110" r="2.2" fill="#e11d48"/>
+            </g>
+          </svg>`
+      },
+      {
+        id: 'balap-ketik',
+        title: 'Balap Ketik',
+        category: 'Fokus & Memori',
+        bg: 'linear-gradient(135deg, #1e293b, #334155)',
+        src: 'modules/balap-ketik/index.html',
+        svg: `
+          <svg viewBox="0 0 300 130" xmlns="http://www.w3.org/2000/svg">
+            <rect x="0" y="20" width="300" height="8" fill="#2b7a4b"/>
+            <rect x="0" y="28" width="300" height="72" rx="6" fill="#262b34"/>
+            <line class="anim-road" x1="0" y1="64" x2="300" y2="64" stroke="rgba(255,255,255,0.34)" stroke-width="2.5" stroke-dasharray="14 14"/>
+            <rect x="266" y="28" width="12" height="72" fill="#f8fafc"/>
+            <rect x="266" y="28" width="6" height="12" fill="#0f172a"/><rect x="272" y="40" width="6" height="12" fill="#0f172a"/>
+            <rect x="266" y="52" width="6" height="12" fill="#0f172a"/><rect x="272" y="64" width="6" height="12" fill="#0f172a"/>
+            <rect x="266" y="76" width="6" height="12" fill="#0f172a"/><rect x="272" y="88" width="6" height="12" fill="#0f172a"/>
+            <rect x="0" y="100" width="300" height="8" fill="#2b7a4b"/>
+            <g class="anim-car-bot">
+              <path d="M13,35 L14,25 Q16,21 27,20 L48,10 Q59,7 76,9 L99,20 L118,22 Q126,24 126,31 L124,37 L14,37 Z" fill="#0d9488"/>
+              <path d="M36,20 L51,12 Q61,10 75,11 L92,20 Z" fill="#1e293b"/>
+              <circle cx="35" cy="37" r="9" fill="#0f172a"/><circle cx="35" cy="37" r="4.5" fill="#e2e8f0"/>
+              <circle cx="98" cy="37" r="9" fill="#0f172a"/><circle cx="98" cy="37" r="4.5" fill="#e2e8f0"/>
+            </g>
+            <g class="anim-car-player">
+              <line class="anim-speedline" x1="-30" y1="24" x2="-4" y2="24" stroke="#facc15" stroke-width="2.5" stroke-linecap="round"/>
+              <line class="anim-speedline" x1="-22" y1="32" x2="-2" y2="32" stroke="#f8fafc" stroke-width="2" stroke-linecap="round"/>
+              <path d="M13,35 L14,25 Q16,21 27,20 L48,10 Q59,7 76,9 L99,20 L118,22 Q126,24 126,31 L124,37 L14,37 Z" fill="#e11d48"/>
+              <path d="M16,28 L122,28" stroke="#ffffff" stroke-width="2.2" opacity="0.88"/>
+              <path d="M36,20 L51,12 Q61,10 75,11 L92,20 Z" fill="#1e293b"/>
+              <circle cx="35" cy="37" r="9" fill="#0f172a"/><circle cx="35" cy="37" r="4.5" fill="#e2e8f0"/>
+              <circle cx="98" cy="37" r="9" fill="#0f172a"/><circle cx="98" cy="37" r="4.5" fill="#e2e8f0"/>
+            </g>
+          </svg>`
+      },
+      {
+        id: 'reversi-ai',
+        title: 'Reversi AI Lab',
+        category: 'Strategi & AI',
+        bg: 'linear-gradient(135deg, #145339, #1f7a54)',
+        src: 'modules/reversi-ai/index.html',
+        svg: `
+          <svg viewBox="0 0 180 140" xmlns="http://www.w3.org/2000/svg">
+            <rect x="24" y="14" width="132" height="112" rx="10" fill="#103b29" stroke="rgba(255,255,255,0.22)" stroke-width="1.5"/>
+            <g fill="#227853">
+              <rect x="34" y="22" width="25" height="21" rx="4"/><rect x="63" y="22" width="25" height="21" rx="4"/><rect x="92" y="22" width="25" height="21" rx="4"/><rect x="121" y="22" width="25" height="21" rx="4"/>
+              <rect x="34" y="47" width="25" height="21" rx="4"/><rect x="63" y="47" width="25" height="21" rx="4"/><rect x="92" y="47" width="25" height="21" rx="4"/><rect x="121" y="47" width="25" height="21" rx="4"/>
+              <rect x="34" y="72" width="25" height="21" rx="4"/><rect x="63" y="72" width="25" height="21" rx="4"/><rect x="92" y="72" width="25" height="21" rx="4"/><rect x="121" y="72" width="25" height="21" rx="4"/>
+              <rect x="34" y="97" width="25" height="21" rx="4"/><rect x="63" y="97" width="25" height="21" rx="4"/><rect x="92" y="97" width="25" height="21" rx="4"/><rect x="121" y="97" width="25" height="21" rx="4"/>
+            </g>
+            <rect class="anim-rev-heat" x="63" y="22" width="25" height="21" rx="4" fill="#059669" stroke="#facc15" stroke-width="2"/>
+            <circle class="anim-rev-drop" cx="75.5" cy="32.5" r="8" fill="#0f172a" stroke="#64748b" stroke-width="1.2"/>
+            <circle class="anim-rev-flip" cx="75.5" cy="57.5" r="8" fill="#f8fafc"/>
+            <circle cx="104.5" cy="57.5" r="8" fill="#0f172a"/>
+            <circle cx="75.5" cy="82.5" r="8" fill="#0f172a"/>
+            <circle cx="104.5" cy="82.5" r="8" fill="#f8fafc"/>
+          </svg>`
+      },
+      {
+        id: 'bus-fever',
+        title: 'Bus Traffic Fever',
+        category: 'Puzzle & Logika',
+        bg: 'linear-gradient(135deg, #27303f, #3b4658)',
+        src: 'modules/bus-fever/index.html',
+        svg: `
+          <svg viewBox="0 0 250 130" xmlns="http://www.w3.org/2000/svg">
+            <rect x="14" y="10" width="222" height="22" rx="6" fill="#e7e5df"/>
+            <g class="anim-pax-hop">
+              <circle cx="34" cy="21" r="6" fill="#e03e52"/><circle cx="51" cy="21" r="6" fill="#e03e52"/><circle cx="68" cy="21" r="6" fill="#2b6cb0"/><circle cx="85" cy="21" r="6" fill="#169c6d"/>
+            </g>
+            <rect x="14" y="38" width="222" height="80" rx="10" fill="#1e242e"/>
+            <g class="anim-bus-red">
+              <rect x="24" y="50" width="76" height="26" rx="7" fill="#e03e52" stroke="#a62032" stroke-width="1.5"/>
+              <rect x="88" y="54" width="7" height="18" rx="2" fill="#1e293b"/>
+              <text x="58" y="67" text-anchor="middle" fill="#fff" font-family="monospace" font-size="10" font-weight="800">&rarr; 6</text>
+            </g>
+            <g class="anim-bus-blue">
+              <rect x="110" y="46" width="28" height="60" rx="7" fill="#2b6cb0" stroke="#1a4980" stroke-width="1.5"/>
+              <rect x="114" y="51" width="20" height="8" rx="2" fill="#1e293b"/>
+              <text x="124" y="84" text-anchor="middle" fill="#fff" font-family="monospace" font-size="10" font-weight="800">&uarr; 4</text>
+            </g>
+            <rect x="24" y="84" width="74" height="22" rx="6" fill="#e89611"/>
+            <rect x="148" y="62" width="80" height="28" rx="7" fill="#169c6d"/><rect x="216" y="66" width="7" height="20" rx="2" fill="#1e293b"/>
+          </svg>`
+      },
+      {
+        id: 'merge-2048',
+        title: '2048 Fusion',
+        category: 'Puzzle & Logika',
+        bg: 'linear-gradient(135deg, #92400e, #d97706)',
+        src: 'modules/merge-2048/index.html',
+        svg: `
+          <svg viewBox="0 0 180 140" xmlns="http://www.w3.org/2000/svg">
+            <rect x="28" y="14" width="124" height="106" rx="12" fill="#bbada0"/>
+            <rect x="38" y="24" width="32" height="26" rx="6" fill="rgba(238,228,218,0.4)"/>
+            <g class="anim-t-slide">
+              <rect x="38" y="24" width="32" height="26" rx="6" fill="#f59563"/><text x="54" y="42" text-anchor="middle" fill="#fff" font-family="monospace" font-size="12" font-weight="800">16</text>
+            </g>
+            <g class="anim-t-pop">
+              <rect x="74" y="24" width="32" height="26" rx="6" fill="#f65e3b"/><text x="90" y="42" text-anchor="middle" fill="#fff" font-family="monospace" font-size="12" font-weight="800">32</text>
+            </g>
+            <rect x="110" y="24" width="32" height="26" rx="6" fill="#edcf72"/><text x="126" y="42" text-anchor="middle" fill="#fff" font-family="monospace" font-size="11" font-weight="800">128</text>
+            <rect x="38" y="55" width="32" height="26" rx="6" fill="#eee4da"/><text x="54" y="73" text-anchor="middle" fill="#3d352e" font-family="monospace" font-size="12" font-weight="800">4</text>
+            <g class="anim-t-pop">
+              <rect x="74" y="55" width="68" height="56" rx="8" fill="#059669"/><text x="108" y="88" text-anchor="middle" fill="#fff" font-family="monospace" font-size="16" font-weight="800">2048</text>
+            </g>
+            <rect x="38" y="86" width="32" height="25" rx="6" fill="#2563eb"/><text x="54" y="103" text-anchor="middle" fill="#fff" font-family="monospace" font-size="10" font-weight="800">512</text>
+          </svg>`
+      },
+      {
+        id: 'minesweeper',
+        title: 'Minesweeper Tactical',
+        category: 'Puzzle & Logika',
+        bg: 'linear-gradient(135deg, #115e59, #0d9488)',
+        src: 'modules/minesweeper/index.html',
+        svg: `
+          <svg viewBox="0 0 180 140" xmlns="http://www.w3.org/2000/svg">
+            <rect x="26" y="14" width="128" height="106" rx="10" fill="#1e293b"/>
+            <rect x="36" y="24" width="25" height="25" rx="5" fill="#f8fafc"/><text x="48.5" y="41" text-anchor="middle" fill="#2563eb" font-family="monospace" font-size="13" font-weight="800">1</text>
+            <rect x="65" y="24" width="25" height="25" rx="5" fill="#64748b"/>
+            <g class="anim-mine-open1"><rect x="65" y="24" width="25" height="25" rx="5" fill="#f8fafc"/><text x="77.5" y="41" text-anchor="middle" fill="#059669" font-family="monospace" font-size="13" font-weight="800">2</text></g>
+            <rect x="94" y="24" width="25" height="25" rx="5" fill="#64748b"/>
+            <g class="anim-mine-flag"><rect x="94" y="24" width="25" height="25" rx="5" fill="#fef3c7"/><path d="M103 29v14h2.2v-5.5h6.5l-1.8-3 1.8-3h-6.5v-2.5z" fill="#d97706"/></g>
+            <rect x="123" y="24" width="22" height="25" rx="5" fill="#64748b"/>
+            <rect x="36" y="54" width="25" height="25" rx="5" fill="#f8fafc"/><text x="48.5" y="71" text-anchor="middle" fill="#e11d48" font-family="monospace" font-size="13" font-weight="800">3</text>
+            <rect x="65" y="54" width="25" height="25" rx="5" fill="#64748b"/>
+            <g class="anim-mine-open2"><rect x="65" y="54" width="25" height="25" rx="5" fill="#f8fafc"/><text x="77.5" y="71" text-anchor="middle" fill="#2563eb" font-family="monospace" font-size="13" font-weight="800">1</text></g>
+            <rect x="94" y="54" width="25" height="25" rx="5" fill="#94a3b8"/>
+            <rect x="123" y="54" width="22" height="25" rx="5" fill="#94a3b8"/>
+            <rect x="36" y="84" width="25" height="25" rx="5" fill="#94a3b8"/><rect x="65" y="84" width="25" height="25" rx="5" fill="#94a3b8"/>
+            <rect x="94" y="84" width="25" height="25" rx="5" fill="#f8fafc"/><text x="106.5" y="101" text-anchor="middle" fill="#2563eb" font-family="monospace" font-size="13" font-weight="800">1</text>
+            <rect x="123" y="84" width="22" height="25" rx="5" fill="#f8fafc"/>
+          </svg>`
+      },
+      {
+        id: 'snake-arena',
+        title: 'Snake Arena',
+        category: 'Arkade & Aksi',
+        bg: 'linear-gradient(135deg, #143622, #166534)',
+        src: 'modules/snake-arena/index.html',
+        svg: `
+          <svg viewBox="0 0 240 130" xmlns="http://www.w3.org/2000/svg">
+            <rect x="18" y="14" width="204" height="96" rx="10" fill="#0f172a" stroke="rgba(255,255,255,0.16)"/>
+            <path class="anim-snake-track" d="M46 84 H108 V42 H194 V84 H140 V62 H46 Z" fill="none" stroke="#22c55e" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/>
+            <circle class="anim-apple-pulse" cx="168" cy="42" r="8" fill="#ef4444"/>
+            <circle class="anim-apple-pulse" cx="76" cy="84" r="7" fill="#facc15"/>
+          </svg>`
+      },
+      {
+        id: 'memory-matrix',
+        title: 'Memory Matrix',
+        category: 'Fokus & Memori',
+        bg: 'linear-gradient(135deg, #3b0764, #7c3aed)',
+        src: 'modules/memory-matrix/index.html',
+        svg: `
+          <svg viewBox="0 0 180 140" xmlns="http://www.w3.org/2000/svg">
+            <g transform="translate(36, 18)">
+              <rect class="anim-mem-1" x="0" y="0" width="31" height="29" rx="7" fill="rgba(255,255,255,0.16)"/>
+              <rect x="38" y="0" width="31" height="29" rx="7" fill="rgba(255,255,255,0.16)"/>
+              <rect class="anim-mem-2" x="76" y="0" width="31" height="29" rx="7" fill="rgba(255,255,255,0.16)"/>
+              <rect x="0" y="36" width="31" height="29" rx="7" fill="rgba(255,255,255,0.16)"/>
+              <rect class="anim-mem-3" x="38" y="36" width="31" height="29" rx="7" fill="rgba(255,255,255,0.16)"/>
+              <rect x="76" y="36" width="31" height="29" rx="7" fill="rgba(255,255,255,0.16)"/>
+              <rect x="0" y="72" width="31" height="29" rx="7" fill="rgba(255,255,255,0.16)"/>
+              <rect x="38" y="72" width="31" height="29" rx="7" fill="rgba(255,255,255,0.16)"/>
+              <rect class="anim-mem-4" x="76" y="72" width="31" height="29" rx="7" fill="rgba(255,255,255,0.16)"/>
+            </g>
+          </svg>`
+      },
+      {
+        id: 'sudoku-studio',
+        title: 'Sudoku Studio',
+        category: 'Puzzle & Logika',
+        bg: 'linear-gradient(135deg, #1e1b4b, #4338ca)',
+        src: 'modules/sudoku-studio/index.html',
+        svg: `
+          <svg viewBox="0 0 180 140" xmlns="http://www.w3.org/2000/svg">
+            <rect x="38" y="16" width="104" height="98" rx="8" fill="#ffffff"/>
+            <rect class="anim-sud-hl" x="73" y="49" width="33" height="31" fill="#c7d2fe"/>
+            <line x1="72" y1="16" x2="72" y2="114" stroke="#334155" stroke-width="2.2"/><line x1="107" y1="16" x2="107" y2="114" stroke="#334155" stroke-width="2.2"/>
+            <line x1="38" y1="49" x2="142" y2="49" stroke="#334155" stroke-width="2.2"/><line x1="38" y1="81" x2="142" y2="81" stroke="#334155" stroke-width="2.2"/>
+            <text x="55" y="38" text-anchor="middle" fill="#0f172a" font-family="monospace" font-size="16" font-weight="800">5</text>
+            <text class="anim-sud-n1" x="90" y="70" text-anchor="middle" fill="#4f46e5" font-family="monospace" font-size="16" font-weight="800">9</text>
+            <text class="anim-sud-n2" x="125" y="70" text-anchor="middle" fill="#059669" font-family="monospace" font-size="16" font-weight="800">4</text>
+            <text x="125" y="38" text-anchor="middle" fill="#0f172a" font-family="monospace" font-size="16" font-weight="800">3</text>
+            <text x="125" y="102" text-anchor="middle" fill="#0f172a" font-family="monospace" font-size="16" font-weight="800">7</text>
+          </svg>`
+      },
+      {
+        id: 'brick-breaker',
+        title: 'Brick Breaker Pro',
+        category: 'Arkade & Aksi',
+        bg: 'linear-gradient(135deg, #500724, #be185d)',
+        src: 'modules/brick-breaker/index.html',
+        svg: `
+          <svg viewBox="0 0 240 130" xmlns="http://www.w3.org/2000/svg">
+            <rect x="20" y="12" width="200" height="100" rx="10" fill="#0f172a"/>
+            <rect x="34" y="24" width="38" height="12" rx="3.5" fill="#ef4444"/>
+            <rect x="78" y="24" width="38" height="12" rx="3.5" fill="#f97316"/>
+            <rect class="anim-brick-hit" x="122" y="24" width="38" height="12" rx="3.5" fill="#eab308"/>
+            <rect x="166" y="24" width="38" height="12" rx="3.5" fill="#10b981"/>
+            <rect x="34" y="42" width="38" height="12" rx="3.5" fill="#3b82f6"/>
+            <rect class="anim-brick-hit" x="78" y="42" width="38" height="12" rx="3.5" fill="#8b5cf6"/>
+            <rect x="166" y="42" width="38" height="12" rx="3.5" fill="#ec4899"/>
+            <circle class="anim-ball" cx="120" cy="70" r="6" fill="#f8fafc"/>
+            <rect class="anim-paddle" x="84" y="94" width="72" height="10" rx="5" fill="#f43f5e"/>
+          </svg>`
+      },
+      {
+        id: 'maze-runner',
+        title: 'A* Maze Runner',
+        category: 'Strategi & AI',
+        bg: 'linear-gradient(135deg, #0c4a6e, #0284c7)',
+        src: 'modules/maze-runner/index.html',
+        svg: `
+          <svg viewBox="0 0 180 140" xmlns="http://www.w3.org/2000/svg">
+            <rect x="28" y="14" width="124" height="104" rx="10" fill="#0f172a" stroke="#38bdf8" stroke-width="1.8"/>
+            <path d="M52 14v46h46V36h34v56h-58v26" fill="none" stroke="#64748b" stroke-width="3.2"/>
+            <path class="anim-astar-path" d="M41 28 V89 H82 V64 H134 V98" fill="none" stroke="#facc15" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+            <circle cx="41" cy="28" r="6" fill="#38bdf8"/>
+            <rect class="anim-maze-goal" x="128" y="92" width="13" height="13" rx="3.5" fill="#10b981"/>
+          </svg>`
+      }
+    ];
+
+    const MODULE_MAP = Object.fromEntries(CATALOG.map(m => [m.id, m]));
+
+    // Track play/visit counts per module so most-played games automatically become largest!
+    function loadPlayCounts() {
+      try { return JSON.parse(localStorage.getItem('ulinkeun_play_counts') || '{}'); }
+      catch { return {}; }
+    }
+    let playCounts = loadPlayCounts();
+
+    function recordPlayVisit(modId) {
+      playCounts[modId] = (playCounts[modId] || 0) + 1;
+      localStorage.setItem('ulinkeun_play_counts', JSON.stringify(playCounts));
+    }
+
+    const el = {
+      brandHomeBtn: document.getElementById('brandHomeBtn'),
+      navHomeBtn: document.getElementById('navHomeBtn'),
+      moduleSwitcher: document.getElementById('moduleSwitcher'),
+      sortPopBtn: document.getElementById('sortPopBtn'),
+      toggleFilterBtn: document.getElementById('toggleFilterBtn'),
+      animToggleBtn: document.getElementById('animToggleBtn'),
+      discoveryDrawer: document.getElementById('discoveryDrawer'),
+      filterPills: document.getElementById('filterPills'),
+      allCatPill: document.getElementById('allCatPill'),
+      searchInput: document.getElementById('searchInput'),
+      modulesGrid: document.getElementById('modulesGrid'),
+      totalModulesStat: document.getElementById('totalModulesStat'),
+      totalPlaysStat: document.getElementById('totalPlaysStat'),
+      lobbyView: document.getElementById('lobbyView'),
+      stageView: document.getElementById('stageView'),
+      moduleFrame: document.getElementById('moduleFrame'),
+      themeToggleBtn: document.getElementById('themeToggleBtn'),
+      shellThemeIcon: document.getElementById('shellThemeIcon')
+    };
+
+    let activeRoute = 'home';
+    let activeCat = 'all';
+    let searchQuery = '';
+    let sortByPopular = true;
+    let currentTheme = localStorage.getItem('playlab_theme') || 'light';
+
+    // Populate quick dropdown switcher
+    CATALOG.forEach((m, i) => {
+      const opt = document.createElement('option');
+      opt.value = m.id;
+      opt.textContent = `${String(i + 1).padStart(2, '0')}. ${m.title}`;
+      el.moduleSwitcher.appendChild(opt);
+    });
+
+    // ==============================
+    // RENDER POKI-STYLE DYNAMIC BENTO MOSAIC
+    // ==============================
+    function renderCatalog() {
+      const totalPlays = Object.values(playCounts).reduce((a, b) => a + b, 0);
+      el.totalModulesStat.textContent = CATALOG.length;
+      el.totalPlaysStat.textContent = `${totalPlays}×`;
+      el.allCatPill.textContent = `Semua (${CATALOG.length})`;
+
+      const q = searchQuery.trim().toLowerCase();
+      let items = CATALOG.filter(m => {
+        const matchCat = activeCat === 'all' || m.category === activeCat;
+        const matchQ = !q || m.title.toLowerCase().includes(q) || m.category.toLowerCase().includes(q);
+        return matchCat && matchQ;
+      });
+
+      if (!items.length) {
+        el.modulesGrid.innerHTML = '<div class="empty-filter">Tidak ada permainan yang cocok dengan pencarian Anda.</div>';
+        return;
+      }
+
+      // Sort by user play/visit frequency so most-played games ALWAYS take the largest hero slots!
+      if (sortByPopular) {
+        items = items.slice().sort((a, b) => (playCounts[b.id] || 0) - (playCounts[a.id] || 0));
+      }
+
+      // Assign Poki-style Bento size tiers dynamically so desktop 6-col grid ALWAYS forms a gap-free rectangle!
+      // Rank 0 & 1 -> Huge 2x2 Hero Tiles (most visited/played!)
+      // Extra wide 2x1 tiles computed automatically to make total cells divisible by 6 (e.g. 12 mods -> 4+4+10 = 18 cells = exact 6x3!)
+      const useMosaicTiers = (activeCat === 'all' && !q && items.length >= 6);
+      const extraWideCount = useMosaicTiers ? Math.min(items.length - 2, (6 - ((items.length + 6) % 6)) % 6) : 0;
+
+      const tiled = items.map((m, rank) => {
+        let tierClass = '';
+        if (useMosaicTiers) {
+          if (rank === 0) tierClass = 'tier-hero';
+          else if (rank === 1) tierClass = 'tier-hero tier-second';
+          else if (rank >= 2 && rank < 2 + extraWideCount) tierClass = 'tier-wide';
+        } else if (rank === 0 && items.length >= 3) {
+          tierClass = 'tier-hero';
+        }
+        return { m, rank, tierClass, plays: playCounts[m.id] || 0 };
+      });
+
+      // Interleave 4 small 1x1 tiles between Hero #1 (left 2x2) and Hero #2 (right 2x2) for authentic Poki composition!
+      let arranged = tiled;
+      if (useMosaicTiers && tiled.length >= 8) {
+        const wideStart = 2;
+        const smallStart = 2 + extraWideCount;
+        const smalls = tiled.slice(smallStart);
+        const wides = tiled.slice(wideStart, smallStart);
+        if (smalls.length >= 4) {
+          arranged = [
+            tiled[0],   // #1 Most Played (2x2 Left)
+            smalls[0],  // Small 1x1 (Col 3 Row 1)
+            smalls[1],  // Small 1x1 (Col 4 Row 1)
+            tiled[1],   // #2 Most Played (2x2 Right)
+            smalls[2],  // Small 1x1 (Col 3 Row 2)
+            smalls[3],  // Small 1x1 (Col 4 Row 2)
+            ...wides,
+            ...smalls.slice(4)
+          ];
+        }
+      }
+
+      el.modulesGrid.innerHTML = arranged.map(({ m, rank, tierClass, plays }) => {
+        const isTop = rank === 0;
+        const isSecond = rank === 1;
+        const rankBadge = isTop
+          ? `<span class="tile-rank-badge hot"><span class="live-dot"></span>#1 TERPOPULER</span>`
+          : (isSecond
+              ? `<span class="tile-rank-badge"><span class="live-dot"></span>#2 FAVORIT</span>`
+              : `<span class="tile-rank-badge"><span class="live-dot"></span></span>`);
+
+        const playsText = plays > 0 ? `${plays}× dimainkan` : m.category;
+
+        return `
+          <button type="button" class="bento-tile ${tierClass}" data-launch="${m.id}" style="background:${m.bg};" aria-label="Mainkan ${m.title}">
+            <div class="tile-top-row">
+              ${rankBadge}
+              <span class="tile-plays-badge">${playsText}</span>
+            </div>
+            <div class="tile-artwork">${m.svg}</div>
+            <div class="tile-caption">
+              <div>
+                <div class="tile-title">${m.title}</div>
+                <span class="tile-sub">${m.category}</span>
+              </div>
+              <span class="tile-play-circle" aria-hidden="true">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><polygon points="6,4 20,12 6,20"/></svg>
+              </span>
+            </div>
+          </button>
+        `;
+      }).join('');
+    }
+
+    // ==============================
+    // THEME & STATS BRIDGE
+    // ==============================
+    function applyShellTheme(theme) {
+      currentTheme = theme;
+      document.documentElement.setAttribute('data-theme', theme);
+      localStorage.setItem('playlab_theme', theme);
+      el.shellThemeIcon.innerHTML = theme === 'dark'
+        ? '<circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/>'
+        : '<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>';
+
+      if (activeRoute !== 'home' && el.moduleFrame.contentWindow) {
+        el.moduleFrame.contentWindow.postMessage({ type: 'SET_THEME', theme }, '*');
+      }
+    }
+
+    window.addEventListener('message', (e) => {
+      if (!e.data || e.data.type !== 'MODULE_STATS') return;
+      const d = e.data;
+      if (d.module === 'balap-ketik') localStorage.setItem('playlab_best_wpm', String(d.bestWpm || 0));
+      else if (d.module === 'reversi-ai') localStorage.setItem('playlab_reversi_matches', String(d.matches || 0));
+      else if (d.module === 'bus-fever') localStorage.setItem('playlab_bus_level', String(d.level || 1));
+      else if (d.module === 'merge-2048') localStorage.setItem('playlab_2048_best', String(d.best || 0));
+      else if (d.module === 'minesweeper') localStorage.setItem('playlab_mine_wins', String(d.wins || 0));
+      else if (d.module === 'snake-arena') localStorage.setItem('playlab_snake_best', String(d.best || 0));
+      else if (d.module === 'memory-matrix') localStorage.setItem('playlab_mem_lvl', String(d.bestLvl || 1));
+      else if (d.module === 'sudoku-studio') localStorage.setItem('playlab_sudoku_solved', String(d.solved || 0));
+      else if (d.module === 'brick-breaker') localStorage.setItem('playlab_brick_best', String(d.best || 0));
+      else if (d.module === 'maze-runner') localStorage.setItem('playlab_maze_cleared', String(d.cleared || 0));
+      else if (d.module === 'tebak-gambar') localStorage.setItem('playlab_tebak_best', String(d.best || 0));
+      else if (d.module === 'ular-tangga') localStorage.setItem('playlab_ulartangga_best', String(d.best || 0));
+    });
+
+    // ==============================
+    // ROUTER
+    // ==============================
+    function navigateTo(route, updateHash = true, countVisit = false) {
+      if (route !== 'home' && !MODULE_MAP[route]) route = 'home';
+      activeRoute = route;
+      el.moduleSwitcher.value = route;
+
+      if (updateHash) {
+        const h = route === 'home' ? '#home' : `#${route}`;
+        if (window.location.hash !== h) history.replaceState(null, '', h);
+      }
+
+      if (route === 'home') {
+        document.title = 'Ulinkeun (ᮅᮜᮤᮔ᮪ᮊᮩᮔ᮪) — Ruang Permainan Web Interaktif';
+        document.body.classList.remove('module-active');
+        el.lobbyView.classList.remove('hidden');
+        el.stageView.classList.remove('active');
+        el.moduleFrame.classList.remove('loaded');
+        el.moduleFrame.src = 'about:blank';
+        renderCatalog();
+        return;
+      }
+
+      if (countVisit) recordPlayVisit(route);
+
+      const mod = MODULE_MAP[route];
+      document.title = `${mod.title} — Ulinkeun`;
+      document.body.classList.add('module-active');
+      el.lobbyView.classList.add('hidden');
+      el.stageView.classList.add('active');
+      el.moduleFrame.classList.remove('loaded');
+
+      const mp = window.PlayLabMP;
+      const topOpp = mp.getTopOpponent();
+      const simpleRoster = mp.players.map(p => ({ id: p.id, name: p.name, role: p.role }));
+      const qs = new URLSearchParams({
+        embed: '1',
+        theme: currentTheme,
+        mp: mp.mode,
+        role: mp.role,
+        myid: mp.myId || 'p1',
+        myname: mp.myName || 'Pemain 1',
+        seed: String(mp.matchSeed),
+        p1: mp.players[0] ? mp.players[0].name : mp.myName,
+        p2: topOpp ? topOpp.name : (mp.players[1] ? mp.players[1].name : 'Lawan'),
+        pcount: String(mp.players.length || 1),
+        turn: String(mp.localTurnIdx + 1),
+        roster: JSON.stringify(simpleRoster)
+      });
+      el.moduleFrame.src = `${mod.src}?${qs.toString()}`;
+    }
+
+    // ==============================
+    // MULTIPLAYER HUB CONTROLLER (2–8 PLAYERS)
+    // ==============================
+    const MP = window.PlayLabMP;
+    const mpEl = {
+      mabarBtn: document.getElementById('mabarBtn'),
+      mabarBtnText: document.getElementById('mabarBtnText'),
+      mpBar: document.getElementById('mpBar'),
+      mpRosterStrip: document.getElementById('mpRosterStrip'),
+      mpStatusPill: document.getElementById('mpStatusPill'),
+      mpNextTurnBtn: document.getElementById('mpNextTurnBtn'),
+      mpLeaderboardBtn: document.getElementById('mpLeaderboardBtn'),
+      mpRematchBtn: document.getElementById('mpRematchBtn'),
+      mpRoomManageBtn: document.getElementById('mpRoomManageBtn'),
+      mpModalBg: document.getElementById('mpModalBg'),
+      closeMpModalBtn: document.getElementById('closeMpModalBtn'),
+      mpTabs: document.getElementById('mpTabs'),
+      mpAlert: document.getElementById('mpAlert'),
+      localCountSel: document.getElementById('localCountSel'),
+      localNamesGrid: document.getElementById('localNamesGrid'),
+      applySoloBtn: document.getElementById('applySoloBtn'),
+      applyLocalBtn: document.getElementById('applyLocalBtn'),
+      onlineNameIn: document.getElementById('onlineNameIn'),
+      onlineTopRow: document.getElementById('onlineTopRow'),
+      transportField: document.getElementById('transportField'),
+      transportSel: document.getElementById('transportSel'),
+      wsUrlField: document.getElementById('wsUrlField'),
+      wsUrlIn: document.getElementById('wsUrlIn'),
+      roomCodeBox: document.getElementById('roomCodeBox'),
+      roomCodeDisplay: document.getElementById('roomCodeDisplay'),
+      roomMembersList: document.getElementById('roomMembersList'),
+      copyCodeBtn: document.getElementById('copyCodeBtn'),
+      createRoomBtn: document.getElementById('createRoomBtn'),
+      joinCodeIn: document.getElementById('joinCodeIn'),
+      joinRoomBtn: document.getElementById('joinRoomBtn'),
+      disconnectOnlineBtn: document.getElementById('disconnectOnlineBtn'),
+      lbModalBg: document.getElementById('lbModalBg'),
+      lbModalBody: document.getElementById('lbModalBody'),
+      closeLbModalBtn: document.getElementById('closeLbModalBtn')
+    };
+
+    function escapeTxt(s) {
+      return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+
+    function renderLocalNameInputs(count) {
+      let saved = [];
+      try { saved = JSON.parse(localStorage.getItem('playlab_local_names') || '[]'); } catch {}
+      const existing = [...mpEl.localNamesGrid.querySelectorAll('input')].map(i => i.value);
+      mpEl.localNamesGrid.innerHTML = '';
+      for (let i = 0; i < count; i++) {
+        const val = existing[i] || saved[i] || `Pemain ${i + 1}`;
+        const wrap = document.createElement('div');
+        wrap.className = 'mp-field';
+        wrap.innerHTML = `<label for="lp_${i}">Pemain ${i + 1}</label><input id="lp_${i}" class="mp-input" type="text" value="${escapeTxt(val)}" maxlength="16" />`;
+        mpEl.localNamesGrid.appendChild(wrap);
+      }
+    }
+    renderLocalNameInputs(Number(mpEl.localCountSel.value));
+    mpEl.localCountSel.addEventListener('change', () => renderLocalNameInputs(Number(mpEl.localCountSel.value)));
+
+    mpEl.onlineNameIn.value = MP.myName;
+    mpEl.wsUrlIn.value = MP.wsUrl;
+
+    const isLocalServer = location.protocol === 'http:' && (
+      location.hostname === 'localhost' ||
+      location.hostname === '127.0.0.1' ||
+      /^(192\.168\.|10\.|172\.(1[6-9]|2\d|3[01])\.)/.test(location.hostname)
+    );
+    if (isLocalServer) {
+      mpEl.transportSel.value = 'ws';
+      mpEl.wsUrlField.style.display = 'flex';
+    } else {
+      mpEl.transportSel.value = 'peerjs';
+      mpEl.wsUrlField.style.display = 'none';
+      mpEl.transportField.style.display = 'none';
+      mpEl.onlineTopRow.style.gridTemplateColumns = '1fr';
+    }
+
+    function showMpAlert(msg, kind = 'info') { mpEl.mpAlert.textContent = msg; mpEl.mpAlert.className = `mp-alert show ${kind}`; }
+    function hideMpAlert() { mpEl.mpAlert.className = 'mp-alert'; }
+
+    function renderRoomMembers() {
+      mpEl.roomMembersList.innerHTML = MP.players.map((p, idx) =>
+        `<span class="mp-member-tag ${p.role === 'host' ? 'host' : ''}">${idx + 1}. ${escapeTxt(p.name)}${p.role === 'host' ? ' (Host)' : ''}</span>`
+      ).join('');
+    }
+
+    function renderLeaderboardModal() {
+      const ranked = MP.getRankedPlayers();
+      if (!ranked.length) {
+        mpEl.lbModalBody.innerHTML = '<p style="color:var(--text-muted);text-align:center;">Belum ada pemain aktif.</p>';
+        return;
+      }
+      const rows = ranked.map((p, i) => `
+        <tr>
+          <td class="${i === 0 ? 'lb-rank-1' : ''}">#${i + 1}</td>
+          <td><strong>${escapeTxt(p.name)}</strong>${p.id === MP.myId && MP.mode === 'online' ? ' (Anda)' : ''}</td>
+          <td><strong>${p.live.score}</strong></td>
+          <td>${escapeTxt(p.live.detail)}</td>
+          <td><strong>${p.wins}</strong></td>
+        </tr>
+      `).join('');
+      mpEl.lbModalBody.innerHTML = `<table class="lb-table"><thead><tr><th>Rank</th><th>Pemain</th><th>Skor</th><th>Detail</th><th>Menang</th></tr></thead><tbody>${rows}</tbody></table>`;
+    }
+
+    function syncMpUI() {
+      const isMp = MP.mode !== 'solo';
+      mpEl.mpBar.classList.toggle('visible', isMp);
+      document.body.classList.toggle('mp-bar-open', isMp);
+
+      mpEl.mabarBtn.className = 'pill-icon-btn' + (MP.mode === 'online' ? ' mabar-online' : (MP.mode === 'local' ? ' mabar-local' : ''));
+      if (MP.mode === 'solo') mpEl.mabarBtnText.textContent = 'Mabar';
+      else if (MP.mode === 'local') mpEl.mabarBtnText.textContent = `${MP.players.length}P`;
+      else mpEl.mabarBtnText.textContent = `${MP.roomCode} (${MP.players.length})`;
+
+      mpEl.disconnectOnlineBtn.style.display = MP.mode === 'online' ? 'block' : 'none';
+      renderRoomMembers();
+
+      const ranked = MP.getRankedPlayers();
+      const activeTurnPlayer = MP.mode === 'local' ? MP.players[MP.localTurnIdx] : MP.getPlayer(MP.myId);
+      mpEl.mpRosterStrip.innerHTML = ranked.map((p, idx) => {
+        const isTurn = activeTurnPlayer && p.id === activeTurnPlayer.id;
+        const isLeader = idx === 0 && p.live.score > 0;
+        const scoreTxt = p.live.score > 0 ? `${p.live.score} pts` : (p.live.finished ? 'Selesai' : `${p.wins}W`);
+        return `<span class="mp-chip ${isTurn ? 'active-turn' : ''} ${isLeader ? 'is-leader' : ''}" title="${escapeTxt(p.live.detail)}"><span class="mp-chip-rank">#${idx + 1}</span><span>${escapeTxt(p.name)}</span><span class="mp-chip-score">${scoreTxt}</span></span>`;
+      }).join('');
+
+      if (MP.mode === 'local') {
+        const direct = MP.isDirectLocal(activeRoute);
+        const curP = MP.players[MP.localTurnIdx];
+        const hasNext = MP.localTurnIdx < MP.players.length - 1;
+        if (activeRoute === 'home') { mpEl.mpStatusPill.textContent = `Lokal ${MP.players.length} Pemain · Pilih Game`; mpEl.mpNextTurnBtn.style.display = 'none'; }
+        else if (direct) { mpEl.mpStatusPill.textContent = 'Duel Langsung 2P'; mpEl.mpNextTurnBtn.style.display = 'none'; }
+        else if (MP.roundAwarded) { mpEl.mpStatusPill.textContent = `Juara Ronde: ${ranked[0] ? ranked[0].name : '-'}!`; mpEl.mpNextTurnBtn.style.display = 'none'; }
+        else {
+          mpEl.mpStatusPill.textContent = `Giliran: ${curP ? curP.name : '-'} (${MP.localTurnIdx + 1}/${MP.players.length})`;
+          mpEl.mpNextTurnBtn.style.display = hasNext ? 'inline-flex' : 'none';
+          if (hasNext) mpEl.mpNextTurnBtn.textContent = `Lanjut → ${MP.players[MP.localTurnIdx + 1].name}`;
+        }
+      } else if (MP.mode === 'online') {
+        mpEl.mpNextTurnBtn.style.display = 'none';
+        if (MP.roundAwarded && ranked[0]) mpEl.mpStatusPill.textContent = `Juara Ronde: ${ranked[0].name} (${ranked[0].live.score})`;
+        else mpEl.mpStatusPill.textContent = MP.connected ? `${MP.players.length}/${MP.MAX_PLAYERS} Pemain · ${activeRoute === 'home' ? 'Pilih Game' : 'Live'}` : 'Menghubungkan...';
+      }
+
+      if (mpEl.lbModalBg.classList.contains('open')) renderLeaderboardModal();
+    }
+
+    function sendConfigToFrame() {
+      if (activeRoute === 'home' || !el.moduleFrame.contentWindow) return;
+      const topOpp = MP.getTopOpponent();
+      el.moduleFrame.contentWindow.postMessage({
+        type: 'MP_CONFIG',
+        mode: MP.mode,
+        role: MP.role,
+        myId: MP.myId,
+        myName: MP.myName,
+        seed: MP.matchSeed,
+        p1Name: MP.players[0] ? MP.players[0].name : MP.myName,
+        p2Name: topOpp ? topOpp.name : (MP.players[1] ? MP.players[1].name : 'Lawan'),
+        playerCount: MP.players.length,
+        localTurn: MP.localTurnIdx + 1,
+        players: MP.players.map(p => ({ id: p.id, name: p.name, role: p.role }))
+      }, '*');
+    }
+
+    function launchModuleWithSync(route) {
+      if (route !== 'home') MP.broadcastModuleSwitch(route);
+      else MP.activeModule = 'home';
+      navigateTo(route, true, route !== 'home');
+      syncMpUI();
+    }
+
+    function advanceLocalTurn() {
+      if (MP.mode !== 'local' || MP.localTurnIdx >= MP.players.length - 1) return;
+      MP.localTurnIdx++;
+      syncMpUI();
+      if (activeRoute !== 'home') navigateTo(activeRoute, false, false);
+    }
+
+    function checkRoundCompletion() {
+      if (MP.roundAwarded || MP.players.length < 2) return;
+      if (!MP.players.every(p => p.live.finished)) return;
+      const ranked = MP.getRankedPlayers();
+      if (ranked[0] && (ranked.length === 1 || ranked[0].live.score > ranked[1].live.score)) ranked[0].wins++;
+      MP.roundAwarded = true;
+      syncMpUI();
+    }
+
+    window.addEventListener('message', (e) => {
+      const d = e.data;
+      if (!d || !d.type) return;
+      if (d.type === 'MP_PROGRESS') {
+        MP.updateSelfLive({ score: d.score || 0, progress: d.progress || 0, detail: d.detail || '', finished: Boolean(d.finished), won: Boolean(d.won) });
+        if (d.finished) checkRoundCompletion();
+      } else if (d.type === 'MP_DIRECT_RESULT') {
+        if (d.winner === 'p1' && MP.players[0]) MP.players[0].wins++;
+        else if (d.winner === 'p2' && MP.players[1]) MP.players[1].wins++;
+        MP.roundAwarded = true;
+        syncMpUI();
+        mpEl.mpStatusPill.textContent = d.winner === 'draw' ? `Seri (${d.detail})` : `Selesai: ${d.detail}`;
+      } else if (d.type === 'MP_SEND_ACTION') {
+        MP.send({ type: 'GAME_ACTION', action: d.action, data: d.data });
+      }
+    });
+
+    MP.on('status', (msg) => showMpAlert(msg, 'info'));
+    MP.on('error', (msg) => showMpAlert(msg, 'err'));
+    MP.on('room_ready', ({ code }) => { mpEl.roomCodeDisplay.textContent = code; mpEl.roomCodeBox.classList.add('show'); showMpAlert(`Room ${code} siap! Bagikan ke 1–7 teman (maks 8 pemain).`, 'info'); syncMpUI(); });
+    MP.on('connected', ({ code, joinedName }) => { mpEl.roomCodeDisplay.textContent = code; mpEl.roomCodeBox.classList.add('show'); showMpAlert(joinedName ? `${joinedName} bergabung ke Room ${code} (${MP.players.length}/${MP.MAX_PLAYERS})!` : `Terhubung ke Room ${code} (${MP.players.length}/${MP.MAX_PLAYERS})!`, 'ok'); syncMpUI(); sendConfigToFrame(); });
+    MP.on('peer_left', ({ name }) => { showMpAlert(`${name} keluar dari Room.`, 'err'); syncMpUI(); });
+    MP.on('state', () => { syncMpUI(); sendConfigToFrame(); if (MP.mode === 'online') checkRoundCompletion(); });
+    MP.on('remote_switch', ({ module }) => { mpEl.mpModalBg.classList.remove('open'); MP.activeModule = module; navigateTo(module, true, true); syncMpUI(); });
+    MP.on('rematch', () => { if (activeRoute !== 'home') navigateTo(activeRoute, false, false); syncMpUI(); });
+    MP.on('peer_live', (peer) => { el.moduleFrame.contentWindow?.postMessage({ type: 'MP_PEER_LIVE', peer }, '*'); });
+    MP.on('game_action', (payload) => { el.moduleFrame.contentWindow?.postMessage({ type: 'MP_ACTION', action: payload.action, data: payload.data, fromId: payload.fromId }, '*'); });
+
+    el.moduleFrame.addEventListener('load', () => {
+      if (activeRoute !== 'home') {
+        el.moduleFrame.classList.add('loaded');
+        el.moduleFrame.contentWindow?.postMessage({ type: 'SET_THEME', theme: currentTheme }, '*');
+        sendConfigToFrame();
+      }
+    });
+
+    // ==============================
+    // UI EVENTS
+    // ==============================
+    el.brandHomeBtn.addEventListener('click', () => launchModuleWithSync('home'));
+    el.navHomeBtn.addEventListener('click', () => launchModuleWithSync('home'));
+    el.moduleSwitcher.addEventListener('change', () => launchModuleWithSync(el.moduleSwitcher.value));
+
+    el.modulesGrid.addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-launch]');
+      if (btn) launchModuleWithSync(btn.dataset.launch);
+    });
+
+    el.sortPopBtn.addEventListener('click', () => {
+      sortByPopular = !sortByPopular;
+      el.sortPopBtn.classList.toggle('active', sortByPopular);
+      el.sortPopBtn.title = sortByPopular ? 'Urutan: Paling Sering Dimainkan' : 'Urutan: Katalog Standar';
+      renderCatalog();
+    });
+
+    el.toggleFilterBtn.addEventListener('click', () => {
+      const opened = el.discoveryDrawer.classList.toggle('open');
+      el.toggleFilterBtn.classList.toggle('active', opened);
+      if (opened) setTimeout(() => el.searchInput.focus(), 60);
+    });
+
+    let liveAnimOn = true;
+    el.animToggleBtn.addEventListener('click', () => {
+      liveAnimOn = !liveAnimOn;
+      el.lobbyView.classList.toggle('anim-paused', !liveAnimOn);
+      el.animToggleBtn.classList.toggle('active', liveAnimOn);
+    });
+
+    el.filterPills.addEventListener('click', (e) => {
+      const pill = e.target.closest('.f-pill');
+      if (!pill) return;
+      activeCat = pill.dataset.cat;
+      el.filterPills.querySelectorAll('.f-pill').forEach(p => p.classList.toggle('active', p === pill));
+      renderCatalog();
+    });
+
+    el.searchInput.addEventListener('input', () => { searchQuery = el.searchInput.value; renderCatalog(); });
+    el.themeToggleBtn.addEventListener('click', () => applyShellTheme(currentTheme === 'dark' ? 'light' : 'dark'));
+
+    function openMpModal() { hideMpAlert(); renderRoomMembers(); mpEl.mpModalBg.classList.add('open'); }
+    function closeMpModal() { mpEl.mpModalBg.classList.remove('open'); }
+
+    mpEl.mabarBtn.addEventListener('click', openMpModal);
+    mpEl.mpRoomManageBtn.addEventListener('click', openMpModal);
+    mpEl.closeMpModalBtn.addEventListener('click', closeMpModal);
+    mpEl.mpModalBg.addEventListener('click', (e) => { if (e.target === mpEl.mpModalBg) closeMpModal(); });
+    mpEl.mpLeaderboardBtn.addEventListener('click', () => { renderLeaderboardModal(); mpEl.lbModalBg.classList.add('open'); });
+    mpEl.closeLbModalBtn.addEventListener('click', () => mpEl.lbModalBg.classList.remove('open'));
+    mpEl.lbModalBg.addEventListener('click', (e) => { if (e.target === mpEl.lbModalBg) mpEl.lbModalBg.classList.remove('open'); });
+
+    mpEl.mpTabs.addEventListener('click', (e) => {
+      const t = e.target.closest('.mp-tab');
+      if (!t) return;
+      mpEl.mpTabs.querySelectorAll('.mp-tab').forEach(x => x.classList.toggle('active', x === t));
+      document.querySelectorAll('.mp-pane').forEach(p => p.classList.toggle('active', p.id === `pane-${t.dataset.pane}`));
+      hideMpAlert();
+    });
+
+    mpEl.transportSel.addEventListener('change', () => { mpEl.wsUrlField.style.display = mpEl.transportSel.value === 'ws' ? 'flex' : 'none'; });
+    mpEl.applySoloBtn.addEventListener('click', () => { MP.setSolo(); mpEl.roomCodeBox.classList.remove('show'); syncMpUI(); closeMpModal(); if (activeRoute !== 'home') navigateTo(activeRoute, false, false); });
+    mpEl.applyLocalBtn.addEventListener('click', () => { const names = [...mpEl.localNamesGrid.querySelectorAll('input')].map(i => i.value); MP.startLocalMulti(names); syncMpUI(); closeMpModal(); if (activeRoute !== 'home') navigateTo(activeRoute, false, false); });
+    mpEl.createRoomBtn.addEventListener('click', () => { const n = mpEl.onlineNameIn.value.trim() || 'Host'; if (mpEl.transportSel.value === 'ws') MP.createWsRoom(n, mpEl.wsUrlIn.value); else MP.createPeerRoom(n); });
+    mpEl.joinRoomBtn.addEventListener('click', () => { const n = mpEl.onlineNameIn.value.trim() || 'Tamu'; const c = mpEl.joinCodeIn.value.trim(); if (mpEl.transportSel.value === 'ws') MP.joinWsRoom(n, mpEl.wsUrlIn.value, c); else MP.joinPeerRoom(n, c); });
+    mpEl.copyCodeBtn.addEventListener('click', () => { navigator.clipboard?.writeText(MP.roomCode).catch(() => {}); mpEl.copyCodeBtn.textContent = 'Tersalin!'; setTimeout(() => { mpEl.copyCodeBtn.textContent = 'Salin Kode Room'; }, 1400); });
+    mpEl.disconnectOnlineBtn.addEventListener('click', () => { MP.setSolo(); mpEl.roomCodeBox.classList.remove('show'); syncMpUI(); showMpAlert('Anda keluar dari Room Online.', 'info'); });
+    mpEl.mpNextTurnBtn.addEventListener('click', advanceLocalTurn);
+    mpEl.mpRematchBtn.addEventListener('click', () => MP.requestRematch());
+
+    window.addEventListener('hashchange', () => {
+      const h = window.location.hash.replace('#', '');
+      navigateTo(MODULE_MAP[h] ? h : 'home', false, false);
+    });
+
+    // Boot
+    applyShellTheme(currentTheme);
+    renderCatalog();
+    const initHash = window.location.hash.replace('#', '');
+    if (MODULE_MAP[initHash]) navigateTo(initHash, false, false);
+  </script>
+</body>
+</html>

@@ -1,0 +1,1351 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Ular Tangga — Papan Petualangan &amp; Kuis (2–8 Pemain)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --font-sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      --font-mono: "JetBrains Mono", Consolas, monospace;
+      --bg: #f1f5f9;
+      --surface: #ffffff;
+      --surface-soft: #f8fafc;
+      --border: #e2e8f0;
+      --border-strong: #cbd5e1;
+      --text: #0f172a;
+      --text-secondary: #475569;
+      --text-muted: #64748b;
+      --primary: #15803d;
+      --primary-hover: #166534;
+      --primary-soft: #ecfdf5;
+      --amber: #d97706;
+      --amber-soft: #fef3c7;
+      --rose: #e11d48;
+      --tile-a: #f8f5ec;
+      --tile-b: #eef5eb;
+      --radius-lg: 16px;
+      --radius-md: 12px;
+      --shadow-sm: 0 4px 12px rgba(15, 23, 42, 0.06);
+      --shadow-md: 0 14px 32px rgba(15, 23, 42, 0.16);
+    }
+
+    [data-theme="dark"] {
+      --bg: #0f1419;
+      --surface: #161d24;
+      --surface-soft: #1d2630;
+      --border: #2a3542;
+      --border-strong: #3b4959;
+      --text: #f1f5f9;
+      --text-secondary: #cbd5e1;
+      --text-muted: #94a3b8;
+      --primary: #22c55e;
+      --primary-hover: #16a34a;
+      --primary-soft: rgba(34, 197, 94, 0.16);
+      --amber: #f59e0b;
+      --amber-soft: rgba(245, 158, 11, 0.18);
+      --tile-a: #1e2730;
+      --tile-b: #23303a;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: var(--font-sans);
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      transition: background-color 0.2s, color 0.2s;
+    }
+    .top-trim { height: 4px; background: linear-gradient(90deg, #15803d, #0284c7, #f59e0b); }
+    html.is-embedded .top-trim, html.is-embedded #themeToggle { display: none !important; }
+
+    .app {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: clamp(10px, 2vw, 18px) clamp(10px, 2.2vw, 20px) 34px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .brand { display: flex; align-items: center; gap: 11px; }
+    .brand-logo {
+      width: 40px; height: 40px; border-radius: 11px;
+      background: linear-gradient(135deg, #15803d, #0284c7);
+      color: #fff; display: grid; place-items: center;
+      box-shadow: 0 4px 12px rgba(21, 128, 61, 0.28);
+      flex-shrink: 0;
+    }
+    .brand-title { font-size: 1.16rem; font-weight: 800; letter-spacing: -0.02em; }
+    .brand-sub { font-size: 0.76rem; color: var(--text-muted); }
+
+    .actions { display: flex; gap: 7px; flex-wrap: wrap; align-items: center; }
+    .icon-btn {
+      height: 34px; padding: 0 11px; border-radius: 8px;
+      border: 1px solid var(--border); background: var(--surface);
+      color: var(--text-secondary); font-family: var(--font-sans);
+      font-size: 0.78rem; font-weight: 700; cursor: pointer;
+      display: inline-flex; align-items: center; gap: 6px;
+    }
+    .icon-btn:hover { color: var(--text); border-color: var(--border-strong); background: var(--surface-soft); }
+    .icon-btn.accent { background: var(--primary); border-color: var(--primary); color: #fff; }
+    .icon-btn.accent:hover { background: var(--primary-hover); }
+
+    /* Workspace Layout */
+    .game-layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1.35fr) minmax(290px, 0.85fr);
+      gap: 14px;
+      align-items: start;
+    }
+
+    /* Board Card */
+    .board-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: clamp(10px, 1.8vw, 16px);
+      box-shadow: var(--shadow-sm);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .board-legend {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      font-size: 0.73rem;
+      font-weight: 700;
+      color: var(--text-secondary);
+    }
+    .legend-items { display: flex; gap: 10px; flex-wrap: wrap; }
+    .legend-pill { display: inline-flex; align-items: center; gap: 5px; }
+    .legend-dot { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }
+
+    .board-wrap {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      max-width: 600px;
+      margin: 0 auto;
+      border-radius: 14px;
+      overflow: hidden;
+      border: 3px solid #64748b;
+      box-shadow: 0 10px 24px rgba(15, 23, 42, 0.14);
+      background: #64748b;
+    }
+
+    .board-grid {
+      position: absolute;
+      inset: 0;
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      grid-template-rows: repeat(6, 1fr);
+      gap: 2px;
+      padding: 2px;
+    }
+
+    .cell {
+      position: relative;
+      background: var(--tile-a);
+      border-radius: 6px;
+      padding: 4px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      overflow: hidden;
+    }
+    .cell.alt { background: var(--tile-b); }
+    .cell.start { background: linear-gradient(135deg, #dcfce7, #bbf7d0); }
+    .cell.finish { background: linear-gradient(135deg, #fef08a, #f59e0b); color: #451a03; }
+    .cell.quiz { background: linear-gradient(135deg, #ede9fe, #ddd6fe); }
+    .cell.shield { background: linear-gradient(135deg, #ffedd5, #fed7aa); }
+    [data-theme="dark"] .cell.start { background: linear-gradient(135deg, #14532d, #166534); }
+    [data-theme="dark"] .cell.finish { background: linear-gradient(135deg, #b45309, #d97706); color: #fffbeb; }
+    [data-theme="dark"] .cell.quiz { background: linear-gradient(135deg, #3b2467, #4c1d95); }
+    [data-theme="dark"] .cell.shield { background: linear-gradient(135deg, #5c3114, #7c2d12); }
+
+    .cell-num {
+      font-family: var(--font-mono);
+      font-size: clamp(0.62rem, 1.3vw, 0.76rem);
+      font-weight: 800;
+      opacity: 0.8;
+      line-height: 1;
+      z-index: 2;
+    }
+    .cell-tag {
+      font-size: clamp(0.5rem, 1vw, 0.62rem);
+      font-weight: 800;
+      line-height: 1.1;
+      z-index: 2;
+      opacity: 0.92;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .board-svg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 3;
+    }
+
+    .tokens-layer {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      z-index: 5;
+    }
+    .pawn {
+      position: absolute;
+      width: clamp(20px, 4.2vw, 28px);
+      height: clamp(20px, 4.2vw, 28px);
+      border-radius: 50%;
+      border: 2.5px solid #ffffff;
+      color: #ffffff;
+      font-size: clamp(0.58rem, 1.1vw, 0.7rem);
+      font-weight: 800;
+      display: grid;
+      place-items: center;
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.38);
+      transform: translate(-50%, -50%);
+      transition: left 0.24s cubic-bezier(0.22, 1, 0.36, 1), top 0.24s cubic-bezier(0.22, 1, 0.36, 1), transform 0.2s ease;
+    }
+    .pawn.active-turn {
+      box-shadow: 0 0 0 4px rgba(250, 204, 21, 0.85), 0 6px 14px rgba(0, 0, 0, 0.45);
+      transform: translate(-50%, -58%) scale(1.18);
+      z-index: 12;
+    }
+    .pawn .shield-dot {
+      position: absolute;
+      top: -5px; right: -5px;
+      width: 12px; height: 12px; border-radius: 50%;
+      background: #f59e0b; border: 1.5px solid #fff;
+      font-size: 7px; display: grid; place-items: center;
+    }
+
+    /* Right Panel */
+    .side-col { display: flex; flex-direction: column; gap: 12px; }
+    .panel-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 13px;
+      box-shadow: var(--shadow-sm);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .panel-head {
+      display: flex; justify-content: space-between; align-items: center;
+      font-size: 0.76rem; font-weight: 800; text-transform: uppercase;
+      letter-spacing: 0.04em; color: var(--text-muted);
+    }
+
+    .turn-banner {
+      padding: 10px 12px;
+      border-radius: 11px;
+      background: var(--primary-soft);
+      border: 1px solid var(--border-strong);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .turn-name { font-size: 0.94rem; font-weight: 800; color: var(--text); }
+    .turn-sub { font-size: 0.75rem; color: var(--text-secondary); }
+
+    .dice-row { display: flex; align-items: center; gap: 12px; }
+    .dice-face {
+      width: 58px; height: 58px; border-radius: 13px;
+      background: #ffffff; border: 2px solid #cbd5e1;
+      box-shadow: 0 6px 14px rgba(15, 23, 42, 0.14), inset 0 -3px 0 #e2e8f0;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      grid-template-rows: repeat(3, 1fr);
+      padding: 8px; gap: 3px; flex-shrink: 0;
+    }
+    .dice-face.rolling { animation: diceShake 0.14s linear infinite; }
+    @keyframes diceShake {
+      0% { transform: rotate(-10deg) scale(1.06); }
+      50% { transform: rotate(10deg) scale(0.95); }
+      100% { transform: rotate(-10deg) scale(1.06); }
+    }
+    .pip { width: 100%; height: 100%; border-radius: 50%; background: transparent; }
+    .pip.on { background: #0f172a; }
+    .pip.on.red { background: #e11d48; }
+
+    .roll-btn {
+      flex: 1; height: 52px; border-radius: 12px; border: none;
+      background: linear-gradient(135deg, #15803d, #0284c7);
+      color: #ffffff; font-family: var(--font-sans);
+      font-size: 0.94rem; font-weight: 800; cursor: pointer;
+      box-shadow: 0 6px 16px rgba(21, 128, 61, 0.28);
+      transition: transform 0.14s, opacity 0.14s;
+    }
+    .roll-btn:hover:not(:disabled) { transform: translateY(-2px); }
+    .roll-btn:disabled { opacity: 0.48; cursor: not-allowed; transform: none; }
+
+    .roster-list { display: flex; flex-direction: column; gap: 6px; max-height: 225px; overflow-y: auto; }
+    .roster-row {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 7px 10px; border-radius: 9px;
+      background: var(--surface-soft); border: 1px solid var(--border);
+      font-size: 0.81rem;
+    }
+    .roster-row.active { border-color: var(--amber); background: var(--amber-soft); }
+    .r-left { display: flex; align-items: center; gap: 8px; min-width: 0; }
+    .r-dot {
+      width: 24px; height: 24px; border-radius: 50%;
+      color: #fff; font-weight: 800; font-size: 0.7rem;
+      display: grid; place-items: center; flex-shrink: 0;
+    }
+    .r-name { font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .r-meta { font-family: var(--font-mono); font-size: 0.76rem; font-weight: 800; color: var(--primary); display: flex; gap: 8px; align-items: center; }
+
+    .log-box {
+      height: 155px; overflow-y: auto; padding: 8px;
+      border-radius: 10px; background: var(--surface-soft);
+      border: 1px solid var(--border);
+      display: flex; flex-direction: column; gap: 5px;
+      font-size: 0.78rem; line-height: 1.4;
+    }
+    .log-item { padding: 4px 7px; border-radius: 6px; background: var(--surface); border: 1px solid var(--border); }
+    .log-item.good { border-color: rgba(21, 128, 61, 0.35); background: var(--primary-soft); }
+    .log-item.warn { border-color: rgba(217, 119, 6, 0.4); background: var(--amber-soft); }
+    .log-item.bad  { border-color: rgba(225, 29, 72, 0.35); background: rgba(225, 29, 72, 0.1); }
+
+    /* Modals */
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(15, 23, 42, 0.65);
+      backdrop-filter: blur(4px); display: none;
+      align-items: center; justify-content: center; padding: 16px; z-index: 60;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal-panel {
+      width: 100%; max-width: 490px; max-height: 90vh;
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius-lg); overflow: hidden;
+      box-shadow: var(--shadow-md); display: flex; flex-direction: column;
+    }
+    .modal-head {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 14px 18px; border-bottom: 1px solid var(--border); background: var(--surface-soft);
+    }
+    .modal-head h2 { font-size: 1rem; font-weight: 800; }
+    .modal-body {
+      padding: 16px 18px; overflow-y: auto;
+      display: flex; flex-direction: column; gap: 10px;
+      font-size: 0.85rem; color: var(--text-secondary); line-height: 1.55;
+    }
+    .modal-body strong { color: var(--text); }
+    .modal-foot {
+      padding: 12px 18px; border-top: 1px solid var(--border); background: var(--surface-soft);
+      display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;
+    }
+    .btn {
+      height: 38px; padding: 0 16px; border-radius: 9px; border: 1px solid transparent;
+      font-family: var(--font-sans); font-size: 0.84rem; font-weight: 700; cursor: pointer;
+    }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-primary:hover { background: var(--primary-hover); }
+
+    .tut-point {
+      display: flex; gap: 9px; padding: 9px 12px; border-radius: 9px;
+      background: var(--surface-soft); border: 1px solid var(--border); font-size: 0.82rem;
+    }
+    .tut-dot { width: 9px; height: 9px; border-radius: 50%; margin-top: 5px; flex-shrink: 0; }
+    .optout { display: inline-flex; align-items: center; gap: 6px; font-size: 0.75rem; color: var(--text-muted); cursor: pointer; }
+
+    .quiz-q {
+      font-size: 0.98rem; font-weight: 800; color: var(--text);
+      padding: 12px; border-radius: 10px; background: var(--surface-soft);
+      border: 1px solid var(--border);
+    }
+    .quiz-opts { display: grid; grid-template-columns: 1fr; gap: 8px; }
+    .quiz-opt-btn {
+      text-align: left; padding: 11px 14px; border-radius: 10px;
+      border: 1.5px solid var(--border-strong); background: var(--surface);
+      color: var(--text); font-family: var(--font-sans); font-size: 0.86rem; font-weight: 700;
+      cursor: pointer; transition: border-color 0.14s, background-color 0.14s;
+    }
+    .quiz-opt-btn:hover:not(:disabled) { border-color: var(--primary); background: var(--primary-soft); }
+    .quiz-opt-btn.correct { background: #15803d; border-color: #15803d; color: #fff; }
+    .quiz-opt-btn.wrong { background: #e11d48; border-color: #e11d48; color: #fff; }
+
+    .setup-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+    .field-col { display: flex; flex-direction: column; gap: 4px; }
+    .field-col label { font-size: 0.73rem; font-weight: 700; color: var(--text-muted); }
+    .field-input {
+      height: 36px; padding: 0 10px; border-radius: 8px;
+      border: 1px solid var(--border-strong); background: var(--surface-soft);
+      color: var(--text); font-family: var(--font-sans); font-size: 0.84rem;
+    }
+
+    @media (max-width: 860px) { .game-layout { grid-template-columns: 1fr; } }
+    @media (max-width: 540px) { .brand-sub { display: none; } .setup-grid { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <div class="top-trim"></div>
+  <main class="app">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-logo" aria-hidden="true">
+          <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.3" fill="currentColor"/><circle cx="15.5" cy="8.5" r="1.3" fill="currentColor"/><circle cx="12" cy="12" r="1.3" fill="currentColor"/><circle cx="8.5" cy="15.5" r="1.3" fill="currentColor"/><circle cx="15.5" cy="15.5" r="1.3" fill="currentColor"/>
+          </svg>
+        </div>
+        <div>
+          <h1 class="brand-title">Ular Tangga</h1>
+          <p class="brand-sub">Permainan papan klasik 2–8 pemain dengan Tangga, Ular, Kartu Kuis Bonus &amp; Perisai!</p>
+        </div>
+      </div>
+      <div class="actions">
+        <button id="partySetupBtn" class="icon-btn accent" type="button">Atur Pemain (2–8P)</button>
+        <button id="resetMatchBtn" class="icon-btn" type="button">Ulangi</button>
+        <button id="guideBtn" class="icon-btn" type="button">Cara Main</button>
+        <button id="themeToggle" class="icon-btn" type="button">Tema</button>
+      </div>
+    </header>
+
+    <section class="game-layout">
+      <!-- Left: 6x6 Classic Adventure Board -->
+      <div class="board-card">
+        <div class="board-legend">
+          <span id="modeBadge" style="color:var(--primary);">Solo vs 3 Bot</span>
+          <div class="legend-items">
+            <span class="legend-pill"><span class="legend-dot" style="background:#16a34a;"></span>Tangga (Naik)</span>
+            <span class="legend-pill"><span class="legend-dot" style="background:#e11d48;"></span>Ular (Turun)</span>
+            <span class="legend-pill"><span class="legend-dot" style="background:#7c3aed;"></span>Kuis Bonus</span>
+            <span class="legend-pill"><span class="legend-dot" style="background:#d97706;"></span>Perisai</span>
+          </div>
+        </div>
+
+        <div class="board-wrap" id="boardWrap">
+          <div class="board-grid" id="boardGrid"></div>
+          <svg class="board-svg" id="boardSvg" viewBox="0 0 600 600" preserveAspectRatio="none"></svg>
+          <div class="tokens-layer" id="tokensLayer"></div>
+        </div>
+      </div>
+
+      <!-- Right: Dice, Roster, Journey Log -->
+      <aside class="side-col">
+        <div class="panel-card">
+          <div class="panel-head">
+            <span>Giliran &amp; Dadu</span>
+            <span id="turnCountText">Putaran 1</span>
+          </div>
+
+          <div class="turn-banner">
+            <div>
+              <div class="turn-name" id="turnName">Giliran: Anda</div>
+              <div class="turn-sub" id="turnHint">Lempar dadu untuk mencapai Petak 36 terlebih dahulu!</div>
+            </div>
+          </div>
+
+          <div class="dice-row">
+            <div class="dice-face" id="diceFace" aria-label="Dadu">
+              <span class="pip"></span><span class="pip"></span><span class="pip"></span>
+              <span class="pip"></span><span class="pip on red"></span><span class="pip"></span>
+              <span class="pip"></span><span class="pip"></span><span class="pip"></span>
+            </div>
+            <button id="rollBtn" class="roll-btn" type="button">Lempar Dadu!</button>
+          </div>
+        </div>
+
+        <div class="panel-card">
+          <div class="panel-head">
+            <span>Daftar Pemain</span>
+            <span id="rosterCount">4 Pemain</span>
+          </div>
+          <div class="roster-list" id="rosterList"></div>
+        </div>
+
+        <div class="panel-card">
+          <div class="panel-head">
+            <span>Catatan Permainan</span>
+            <span>Live</span>
+          </div>
+          <div class="log-box" id="logBox"></div>
+        </div>
+      </aside>
+    </section>
+  </main>
+
+  <!-- Bonus Quiz Modal -->
+  <div class="modal-backdrop" id="quizModal" role="dialog" aria-modal="true">
+    <div class="modal-panel">
+      <div class="modal-head">
+        <h2>Kartu Kuis Bonus!</h2>
+        <span style="font-size:0.74rem;font-weight:800;color:var(--primary);">Benar = +2 Langkah &amp; +100 Poin</span>
+      </div>
+      <div class="modal-body">
+        <p id="quizPlayerNote" style="font-weight:700;"></p>
+        <div class="quiz-q" id="quizQuestion">Pertanyaan...</div>
+        <div class="quiz-opts" id="quizOpts"></div>
+        <p id="quizFeedback" style="font-weight:700;min-height:20px;"></p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Victory Modal -->
+  <div class="modal-backdrop" id="winModal" role="dialog" aria-modal="true">
+    <div class="modal-panel">
+      <div class="modal-head">
+        <h2>Garis Finis Tercapai!</h2>
+      </div>
+      <div class="modal-body" id="winBody"></div>
+      <div class="modal-foot">
+        <button type="button" class="icon-btn" id="closeWinBtn">Lihat Papan</button>
+        <button type="button" class="btn btn-primary" id="playAgainWinBtn">Main Lagi</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Local 2-8P Setup Modal -->
+  <div class="modal-backdrop" id="partyModal" role="dialog" aria-modal="true">
+    <div class="modal-panel">
+      <div class="modal-head">
+        <h2>Atur Pemain Ular Tangga (1–8 Orang)</h2>
+        <button type="button" class="icon-btn" id="closePartyBtn">&times;</button>
+      </div>
+      <div class="modal-body">
+        <p>Main sendiri melawan 3 Bot, atau atur <strong>2–8 Pemain Lokal</strong> langsung di papan ini. Untuk Mabar Online beda perangkat, buka menu <strong>Mabar</strong> di bar atas.</p>
+        <div class="setup-grid">
+          <div class="field-col">
+            <label for="partyModeSel">Mode Bermain</label>
+            <select id="partyModeSel" class="field-input">
+              <option value="local">Mabar Lokal (2–8 Pemain di 1 Layar)</option>
+              <option value="solo">Solo vs 3 Bot</option>
+            </select>
+          </div>
+          <div class="field-col" id="partyCountWrap">
+            <label for="partyCountSel">Jumlah Pemain</label>
+            <select id="partyCountSel" class="field-input">
+              <option value="2">2 Pemain</option>
+              <option value="3">3 Pemain</option>
+              <option value="4" selected>4 Pemain</option>
+              <option value="5">5 Pemain</option>
+              <option value="6">6 Pemain</option>
+              <option value="7">7 Pemain</option>
+              <option value="8">8 Pemain</option>
+            </select>
+          </div>
+        </div>
+        <div class="setup-grid" id="partyNamesWrap"></div>
+      </div>
+      <div class="modal-foot">
+        <button type="button" class="icon-btn" id="cancelPartyBtn">Batal</button>
+        <button type="button" class="btn btn-primary" id="applyPartyBtn">Mulai Permainan</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Tutorial Modal -->
+  <div class="modal-backdrop" id="guideModal" role="dialog" aria-modal="true">
+    <div class="modal-panel">
+      <div class="modal-head">
+        <h2>Panduan Ular Tangga</h2>
+        <button type="button" class="icon-btn" id="closeGuideBtn">&times;</button>
+      </div>
+      <div class="modal-body">
+        <p><strong>Ular Tangga</strong> adalah permainan papan klasik untuk <strong>2 hingga 8 pemain</strong> — jadilah pemain pertama yang mencapai <strong>Petak 36 (Finis)</strong>!</p>
+        <div class="tut-point"><span class="tut-dot" style="background:#15803d;"></span><span><strong>Tangga &amp; Ular:</strong> Mendarat di kaki Tangga membawamu melesat naik; hindari kepala Ular yang membuat pion meluncur turun.</span></div>
+        <div class="tut-point"><span class="tut-dot" style="background:#7c3aed;"></span><span><strong>Petak Kuis Bonus (Ungu):</strong> Jawab pertanyaan logika &amp; pengetahuan umum dengan benar untuk mendapat <strong>Bonus +2 langkah &amp; +100 poin</strong>!</span></div>
+        <div class="tut-point"><span class="tut-dot" style="background:#d97706;"></span><span><strong>Perisai, Senggol &amp; Dadu 6:</strong> Petak oranye memberi Perisai Anti-Ular (1&times;). Mendarat di petak lawan mendorongnya mundur 2 petak! Dapat dadu 6 = lempar ekstra!</span></div>
+      </div>
+      <div class="modal-foot">
+        <label class="optout"><input type="checkbox" id="dontShowGuide" /> Jangan tampilkan otomatis lagi</label>
+        <button type="button" class="btn btn-primary" id="startAfterGuideBtn">Siap Bermain!</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="../../assets/module-mp.js"></script>
+  <script>
+    (() => {
+      const qs = new URLSearchParams(location.search);
+      if (qs.get('embed') === '1') document.documentElement.classList.add('is-embedded');
+
+      function applyTheme(t) {
+        const theme = t === 'dark' ? 'dark' : 'light';
+        document.documentElement.setAttribute('data-theme', theme);
+        localStorage.setItem('playlab_theme', theme);
+      }
+      applyTheme(qs.get('theme') || localStorage.getItem('playlab_theme') || 'light');
+      window.addEventListener('message', (e) => {
+        if (e.data && e.data.type === 'SET_THEME') applyTheme(e.data.theme);
+      });
+      document.getElementById('themeToggle').addEventListener('click', () => {
+        applyTheme(document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark');
+      });
+
+      // =========================================================================
+      // BOARD DATA (36 TILES — 6x6 BOUSTROPHEDON)
+      // =========================================================================
+      const LADDERS = { 4: 15, 10: 23, 17: 28, 21: 33 };
+      const SNAKES  = { 14: 6, 25: 12, 31: 19, 34: 22 };
+      const QUIZ_TILES = new Set([5, 11, 16, 20, 27, 32]);
+      const SHIELD_TILES = new Set([8, 18, 26, 30]);
+
+      const TILE_LABELS = {
+        1: 'START',
+        4: 'Tangga',
+        5: 'Kuis',
+        8: 'Perisai',
+        10: 'Tangga',
+        11: 'Kuis',
+        14: 'Ular',
+        16: 'Kuis',
+        17: 'Tangga',
+        18: 'Perisai',
+        20: 'Kuis',
+        21: 'Tangga',
+        25: 'Ular',
+        26: 'Perisai',
+        27: 'Kuis',
+        30: 'Perisai',
+        31: 'Ular',
+        32: 'Kuis',
+        34: 'Ular',
+        36: 'FINIS'
+      };
+
+      // 18 Neutral General Knowledge & Logic Quiz Questions
+      const QUIZ_BANK = [
+        { q: 'Planet manakah yang dikenal sebagai Planet Merah di tata surya kita?', opts: ['Venus', 'Mars', 'Jupiter', 'Saturnus'], ans: 1 },
+        { q: 'Berapakah hasil dari 12 × 8 - 16?', opts: ['72', '80', '84', '96'], ans: 1 },
+        { q: 'Samudra terluas di permukaan Bumi adalah...', opts: ['Samudra Hindia', 'Samudra Atlantik', 'Samudra Pasifik', 'Samudra Arktik'], ans: 2 },
+        { q: 'Warna dasar apa saja yang dicampur untuk menghasilkan warna hijau?', opts: ['Merah & Biru', 'Kuning & Biru', 'Merah & Kuning', 'Ungu & Kuning'], ans: 1 },
+        { q: 'Hewan mamalia laut terbesar di dunia adalah...', opts: ['Hiu Paus', 'Paus Biru', 'Lumba-lumba', 'Orca'], ans: 1 },
+        { q: 'Berapa jumlah sisi pada bangun datar segi delapan (oktagon)?', opts: ['6', '7', '8', '10'], ans: 2 },
+        { q: 'Gas apakah yang paling banyak menyusun atmosfer Bumi (~78%)?', opts: ['Oksigen', 'Karbon Dioksida', 'Nitrogen', 'Hidrogen'], ans: 2 },
+        { q: 'Jika sebuah jam menunjukkan pukul 14:45, berapa menit lagi menuju pukul 16:00?', opts: ['65 menit', '70 menit', '75 menit', '85 menit'], ans: 2 },
+        { q: 'Alat yang digunakan untuk mengukur suhu udara atau benda adalah...', opts: ['Barometer', 'Termometer', 'Anemometer', 'Higrometer'], ans: 1 },
+        { q: 'Ibu kota negara Jepang adalah...', opts: ['Osaka', 'Kyoto', 'Tokyo', 'Sapporo'], ans: 2 },
+        { q: 'Dalam catur, bidak manakah yang melangkah membentuk huruf L?', opts: ['Benteng', 'Gajah', 'Kuda', 'Menteri'], ans: 2 },
+        { q: 'Proses tumbuhan hijau membuat makanan dengan bantuan cahaya matahari disebut...', opts: ['Respirasi', 'Fotosintesis', 'Fermentasi', 'Evaporasi'], ans: 1 },
+        { q: 'Bilangan prima terkecil yang lebih besar dari 10 adalah...', opts: ['11', '12', '13', '15'], ans: 0 },
+        { q: 'Gunung tertinggi di dunia di atas permukaan laut adalah...', opts: ['Kilimanjaro', 'Fuji', 'Everest', 'Elbrus'], ans: 2 },
+        { q: 'Berapa jumlah hari dalam 1 tahun kabisat?', opts: ['364 hari', '365 hari', '366 hari', '367 hari'], ans: 2 },
+        { q: 'Simbol unsur kimia untuk Air adalah...', opts: ['CO2', 'H2O', 'O2', 'NaCl'], ans: 1 },
+        { q: 'Organ tubuh manusia yang berfungsi memompa darah ke seluruh tubuh adalah...', opts: ['Paru-paru', 'Hati', 'Jantung', 'Ginjal'], ans: 2 },
+        { q: 'Jika 3 buku seharga Rp45.000, berapa harga 5 buku yang sama?', opts: ['Rp65.000', 'Rp70.000', 'Rp75.000', 'Rp80.000'], ans: 2 }
+      ];
+
+      const PAWN_COLORS = ['#0f766e','#e11d48','#2563eb','#d97706','#7c3aed','#16a34a','#ea580c','#db2777'];
+      const DICE_PIPS = {
+        1: [4],
+        2: [0, 8],
+        3: [0, 4, 8],
+        4: [0, 2, 6, 8],
+        5: [0, 2, 4, 6, 8],
+        6: [0, 2, 3, 5, 6, 8]
+      };
+
+      const SDK = window.PlayLabSDK;
+      const ui = {
+        boardGrid: document.getElementById('boardGrid'),
+        boardSvg: document.getElementById('boardSvg'),
+        tokensLayer: document.getElementById('tokensLayer'),
+        modeBadge: document.getElementById('modeBadge'),
+        turnCountText: document.getElementById('turnCountText'),
+        turnName: document.getElementById('turnName'),
+        turnHint: document.getElementById('turnHint'),
+        diceFace: document.getElementById('diceFace'),
+        rollBtn: document.getElementById('rollBtn'),
+        rosterList: document.getElementById('rosterList'),
+        rosterCount: document.getElementById('rosterCount'),
+        logBox: document.getElementById('logBox'),
+        quizModal: document.getElementById('quizModal'),
+        quizPlayerNote: document.getElementById('quizPlayerNote'),
+        quizQuestion: document.getElementById('quizQuestion'),
+        quizOpts: document.getElementById('quizOpts'),
+        quizFeedback: document.getElementById('quizFeedback'),
+        winModal: document.getElementById('winModal'),
+        winBody: document.getElementById('winBody')
+      };
+
+      const state = {
+        playMode: 'solo', // 'solo' | 'local' | 'online'
+        myId: 'p1',
+        players: [],      // [{ id, name, pos, score, shield, isBot, color }]
+        turnIdx: 0,
+        turnCount: 1,
+        busy: false,
+        gameOver: false,
+        pendingQuiz: null,
+        botTimer: null
+      };
+
+      function escapeHtml(s) {
+        return String(s).replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+      }
+
+      function tileToRowCol(tile) {
+        const idx = Math.max(1, Math.min(36, tile)) - 1;
+        const rowFromBottom = Math.floor(idx / 6);
+        const colInRow = idx % 6;
+        const col = (rowFromBottom % 2 === 0) ? colInRow : (5 - colInRow);
+        const row = 5 - rowFromBottom;
+        return { row, col };
+      }
+
+      function tileCenterPercent(tile) {
+        const { row, col } = tileToRowCol(tile);
+        return { x: ((col + 0.5) / 6) * 100, y: ((row + 0.5) / 6) * 100 };
+      }
+
+      function tileCenterSvg(tile) {
+        const { row, col } = tileToRowCol(tile);
+        return { x: (col + 0.5) * 100, y: (row + 0.5) * 100 };
+      }
+
+      // =========================================================================
+      // BUILD BOARD & SVG LADDERS / SNAKES
+      // =========================================================================
+      function buildBoard() {
+        ui.boardGrid.innerHTML = '';
+        for (let r = 0; r < 6; r++) {
+          const rowFromBottom = 5 - r;
+          for (let c = 0; c < 6; c++) {
+            const colInRow = (rowFromBottom % 2 === 0) ? c : (5 - c);
+            const tileNum = rowFromBottom * 6 + colInRow + 1;
+
+            const cell = document.createElement('div');
+            let cls = 'cell' + ((r + c) % 2 === 1 ? ' alt' : '');
+            if (tileNum === 1) cls += ' start';
+            else if (tileNum === 36) cls += ' finish';
+            else if (QUIZ_TILES.has(tileNum)) cls += ' quiz';
+            else if (SHIELD_TILES.has(tileNum)) cls += ' shield';
+            cell.className = cls;
+
+            const lbl = TILE_LABELS[tileNum] || '';
+            cell.innerHTML = `<span class="cell-num">${tileNum}</span><span class="cell-tag">${escapeHtml(lbl)}</span>`;
+            ui.boardGrid.appendChild(cell);
+          }
+        }
+
+        let svgParts = '';
+
+        // Ladders
+        Object.entries(LADDERS).forEach(([fromS, toS]) => {
+          const a = tileCenterSvg(Number(fromS));
+          const b = tileCenterSvg(Number(toS));
+          const dx = b.x - a.x, dy = b.y - a.y;
+          const len = Math.hypot(dx, dy) || 1;
+          const nx = (-dy / len) * 11, ny = (dx / len) * 11;
+
+          svgParts += `<line x1="${a.x + nx}" y1="${a.y + ny}" x2="${b.x + nx}" y2="${b.y + ny}" stroke="#15803d" stroke-width="6" stroke-linecap="round" opacity="0.88"/>`;
+          svgParts += `<line x1="${a.x - nx}" y1="${a.y - ny}" x2="${b.x - nx}" y2="${b.y - ny}" stroke="#15803d" stroke-width="6" stroke-linecap="round" opacity="0.88"/>`;
+          svgParts += `<line x1="${a.x + nx}" y1="${a.y + ny}" x2="${b.x + nx}" y2="${b.y + ny}" stroke="#86efac" stroke-width="2" stroke-linecap="round" opacity="0.75"/>`;
+          svgParts += `<line x1="${a.x - nx}" y1="${a.y - ny}" x2="${b.x - nx}" y2="${b.y - ny}" stroke="#86efac" stroke-width="2" stroke-linecap="round" opacity="0.75"/>`;
+
+          const steps = Math.max(3, Math.floor(len / 28));
+          for (let i = 1; i < steps; i++) {
+            const t = i / steps;
+            const px = a.x + dx * t, py = a.y + dy * t;
+            svgParts += `<line x1="${px + nx}" y1="${py + ny}" x2="${px - nx}" y2="${py - ny}" stroke="#166534" stroke-width="4" stroke-linecap="round" opacity="0.9"/>`;
+          }
+        });
+
+        // Snakes
+        Object.entries(SNAKES).forEach(([headS, tailS], idx) => {
+          const h = tileCenterSvg(Number(headS));
+          const t = tileCenterSvg(Number(tailS));
+          const dx = t.x - h.x, dy = t.y - h.y;
+          const bend = (idx % 2 === 0 ? 1 : -1) * 44;
+          const c1x = h.x + dx * 0.3 + bend, c1y = h.y + dy * 0.3 - bend * 0.4;
+          const c2x = h.x + dx * 0.7 - bend, c2y = h.y + dy * 0.7 + bend * 0.4;
+
+          const pathD = `M ${h.x} ${h.y} C ${c1x} ${c1y}, ${c2x} ${c2y}, ${t.x} ${t.y}`;
+          svgParts += `<path d="${pathD}" fill="none" stroke="#be123c" stroke-width="11" stroke-linecap="round" opacity="0.82"/>`;
+          svgParts += `<path d="${pathD}" fill="none" stroke="#fda4af" stroke-width="3.5" stroke-dasharray="6 9" stroke-linecap="round" opacity="0.9"/>`;
+          svgParts += `<circle cx="${h.x}" cy="${h.y}" r="10" fill="#e11d48" stroke="#fff1f2" stroke-width="2"/>`;
+          svgParts += `<circle cx="${h.x - 3}" cy="${h.y - 2}" r="2" fill="#ffffff"/>`;
+          svgParts += `<circle cx="${h.x + 3}" cy="${h.y - 2}" r="2" fill="#ffffff"/>`;
+        });
+
+        ui.boardSvg.innerHTML = svgParts;
+      }
+
+      // =========================================================================
+      // RENDERERS
+      // =========================================================================
+      function renderDice(val) {
+        const pips = ui.diceFace.querySelectorAll('.pip');
+        const active = new Set(DICE_PIPS[val] || [4]);
+        pips.forEach((p, idx) => {
+          p.className = 'pip' + (active.has(idx) ? (val === 1 || val === 6 ? ' on red' : ' on') : '');
+        });
+      }
+
+      function renderPawns() {
+        const groups = {};
+        state.players.forEach(p => {
+          if (!groups[p.pos]) groups[p.pos] = [];
+          groups[p.pos].push(p);
+        });
+
+        const activeP = state.players[state.turnIdx];
+        ui.tokensLayer.innerHTML = '';
+
+        state.players.forEach(p => {
+          const base = tileCenterPercent(p.pos);
+          const peers = groups[p.pos];
+          const idxInTile = peers.indexOf(p);
+          let ox = 0, oy = 0;
+          if (peers.length > 1) {
+            const ang = (idxInTile / peers.length) * Math.PI * 2;
+            const rad = peers.length <= 4 ? 3.2 : 4.2;
+            ox = Math.cos(ang) * rad;
+            oy = Math.sin(ang) * rad;
+          }
+
+          const div = document.createElement('div');
+          div.className = 'pawn' + (activeP && activeP.id === p.id && !state.gameOver ? ' active-turn' : '');
+          div.style.left = `${base.x + ox}%`;
+          div.style.top = `${base.y + oy}%`;
+          div.style.background = p.color;
+          div.title = `${p.name} — Petak ${p.pos} (${p.score} pts)`;
+          div.innerHTML = `${escapeHtml(p.name.trim().slice(0, 2).toUpperCase())}${p.shield ? '<span class="shield-dot" title="Perisai Anti-Ular">S</span>' : ''}`;
+          ui.tokensLayer.appendChild(div);
+        });
+      }
+
+      function renderRoster() {
+        const activeP = state.players[state.turnIdx];
+        ui.rosterCount.textContent = `${state.players.length} Pemain`;
+        ui.rosterList.innerHTML = state.players.map(p => {
+          const isAct = activeP && p.id === activeP.id && !state.gameOver;
+          return `
+            <div class="roster-row ${isAct ? 'active' : ''}">
+              <div class="r-left">
+                <span class="r-dot" style="background:${p.color};">${escapeHtml(p.name.trim().slice(0, 2).toUpperCase())}</span>
+                <span class="r-name">${escapeHtml(p.name)}${state.playMode === 'online' && p.id === state.myId ? ' (Anda)' : ''}${p.shield ? ' 🛡️' : ''}</span>
+              </div>
+              <div class="r-meta">
+                <span>Ptk ${p.pos}</span>
+                <span>${p.score} pts</span>
+              </div>
+            </div>`;
+        }).join('');
+      }
+
+      function addLog(html, kind = '') {
+        const div = document.createElement('div');
+        div.className = `log-item ${kind}`;
+        div.innerHTML = html;
+        ui.logBox.appendChild(div);
+        ui.logBox.scrollTop = ui.logBox.scrollHeight;
+      }
+
+      function canCurrentClientRoll() {
+        if (state.busy || state.gameOver) return false;
+        const cur = state.players[state.turnIdx];
+        if (!cur || cur.isBot) return false;
+        if (state.playMode === 'online') return cur.id === state.myId;
+        return true;
+      }
+
+      function syncTurnUI() {
+        const cur = state.players[state.turnIdx];
+        ui.turnCountText.textContent = `Putaran ${state.turnCount}`;
+        if (!cur) return;
+        if (state.gameOver) {
+          ui.turnName.textContent = 'Permainan Selesai!';
+          ui.turnHint.textContent = 'Tekan Ulangi untuk memulai permainan baru.';
+          ui.rollBtn.disabled = true;
+          return;
+        }
+        ui.turnName.textContent = `Giliran: ${cur.name}`;
+        if (state.playMode === 'online' && cur.id !== state.myId) {
+          ui.turnHint.textContent = `Menunggu ${cur.name} melempar dadu...`;
+        } else if (cur.isBot) {
+          ui.turnHint.textContent = `${cur.name} sedang melempar dadu...`;
+        } else {
+          ui.turnHint.textContent = 'Tekan tombol Lempar Dadu untuk melangkah!';
+        }
+        ui.rollBtn.disabled = !canCurrentClientRoll();
+        renderRoster();
+        renderPawns();
+      }
+
+      function reportScoreToHub(finished = false) {
+        const me = state.players.find(p => p.id === state.myId) || state.players[0];
+        if (!me) return;
+        const best = Number(localStorage.getItem('playlab_ulartangga_best') || 0);
+        if (me.score > best) localStorage.setItem('playlab_ulartangga_best', String(me.score));
+        window.parent?.postMessage({ type: 'MODULE_STATS', module: 'ular-tangga', best: Math.max(best, me.score) }, '*');
+        if (SDK && SDK.isMultiplayer()) {
+          SDK.reportProgress({
+            score: me.score,
+            progress: Math.round((me.pos / 36) * 100),
+            detail: `Petak ${me.pos}/36`,
+            finished,
+            won: me.pos >= 36
+          });
+        }
+      }
+
+      // =========================================================================
+      // SETUP & RESET (WITH RANDOM FIRST PLAYER FOR MULTIPLAYER!)
+      // =========================================================================
+      function clearBotTimer() {
+        if (state.botTimer) { clearTimeout(state.botTimer); state.botTimer = null; }
+      }
+
+      function initFromSDK() {
+        clearBotTimer();
+        state.busy = false;
+        state.gameOver = false;
+        state.turnCount = 1;
+        ui.logBox.innerHTML = '';
+        ui.winModal.classList.remove('open');
+        ui.quizModal.classList.remove('open');
+
+        if (SDK && SDK.mode === 'online' && SDK.players && SDK.players.length >= 1) {
+          state.playMode = 'online';
+          state.myId = SDK.myId || 'p1';
+          state.players = SDK.players.map((p, i) => ({
+            id: p.id, name: p.name, pos: 1, score: 0, shield: false, isBot: false,
+            color: PAWN_COLORS[i % PAWN_COLORS.length]
+          }));
+          state.turnIdx = (SDK.seed || 0) % state.players.length;
+          ui.modeBadge.textContent = `Mabar Online (${state.players.length} Pemain)`;
+        } else if (SDK && SDK.mode === 'local' && SDK.players && SDK.players.length >= 2) {
+          state.playMode = 'local';
+          state.myId = 'p1';
+          state.players = SDK.players.map((p, i) => ({
+            id: p.id, name: p.name, pos: 1, score: 0, shield: false, isBot: false,
+            color: PAWN_COLORS[i % PAWN_COLORS.length]
+          }));
+          state.turnIdx = Math.floor(Math.random() * state.players.length);
+          ui.modeBadge.textContent = `Mabar Lokal (${state.players.length} Pemain)`;
+        } else {
+          state.playMode = 'solo';
+          state.myId = 'p1';
+          state.players = [
+            { id: 'p1', name: (SDK && SDK.myName) || 'Anda', pos: 1, score: 0, shield: false, isBot: false, color: PAWN_COLORS[0] },
+            { id: 'b1', name: 'Bot Bima', pos: 1, score: 0, shield: false, isBot: true, color: PAWN_COLORS[1] },
+            { id: 'b2', name: 'Bot Nadia', pos: 1, score: 0, shield: false, isBot: true, color: PAWN_COLORS[2] },
+            { id: 'b3', name: 'Bot Raka', pos: 1, score: 0, shield: false, isBot: true, color: PAWN_COLORS[3] }
+          ];
+          state.turnIdx = 0;
+          ui.modeBadge.textContent = 'Solo vs 3 Bot';
+        }
+
+        renderDice(1);
+        const starter = state.players[state.turnIdx];
+        addLog(`Permainan <strong>Ular Tangga</strong> dimulai! Giliran pertama: <strong>${escapeHtml(starter ? starter.name : 'Pemain 1')}</strong>.`, 'good');
+        syncTurnUI();
+      }
+
+      // =========================================================================
+      // DICE ROLL & MOVEMENT
+      // =========================================================================
+      function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
+
+      async function executeRoll(rollValue, quizIdx = null, fromRemote = false) {
+        if (state.busy || state.gameOver) return;
+        state.busy = true;
+        ui.rollBtn.disabled = true;
+
+        const player = state.players[state.turnIdx];
+        if (!player) { state.busy = false; return; }
+
+        if (!fromRemote && state.playMode === 'online') {
+          const pickedQ = Math.floor(Math.random() * QUIZ_BANK.length);
+          quizIdx = pickedQ;
+          SDK.sendAction('DICE_ROLL', { turnIdx: state.turnIdx, roll: rollValue, quizIdx: pickedQ });
+        }
+
+        ui.diceFace.classList.add('rolling');
+        for (let i = 0; i < 6; i++) {
+          renderDice(1 + Math.floor(Math.random() * 6));
+          await sleep(65);
+        }
+        ui.diceFace.classList.remove('rolling');
+        renderDice(rollValue);
+
+        addLog(`<strong>${escapeHtml(player.name)}</strong> melempar dadu: <strong>${rollValue}</strong>.`);
+
+        let dir = 1;
+        for (let s = 0; s < rollValue; s++) {
+          if (player.pos === 36) dir = -1;
+          player.pos += dir;
+          renderPawns();
+          await sleep(210);
+        }
+        player.score += rollValue * 10;
+
+        await resolveTileEffects(player, quizIdx, rollValue);
+      }
+
+      async function resolveTileEffects(player, quizIdx, rollValue) {
+        if (LADDERS[player.pos]) {
+          const dest = LADDERS[player.pos];
+          addLog(`<strong>${escapeHtml(player.name)}</strong> menaiki <strong>Tangga</strong> (${player.pos} &rarr; ${dest})! +70 pts`, 'good');
+          player.pos = dest;
+          player.score += 70;
+          renderPawns();
+          await sleep(420);
+        } else if (SNAKES[player.pos]) {
+          if (player.shield) {
+            player.shield = false;
+            addLog(`<strong>Perisai</strong> melindungi <strong>${escapeHtml(player.name)}</strong> dari Ular di Petak ${player.pos}!`, 'warn');
+            renderPawns();
+            await sleep(400);
+          } else {
+            const dest = SNAKES[player.pos];
+            addLog(`Aduh! <strong>${escapeHtml(player.name)}</strong> terkena <strong>Ular</strong> (${player.pos} &rarr; ${dest}).`, 'bad');
+            player.pos = dest;
+            renderPawns();
+            await sleep(420);
+          }
+        }
+
+        if (SHIELD_TILES.has(player.pos)) {
+          player.shield = true;
+          player.score += 60;
+          addLog(`<strong>${escapeHtml(player.name)}</strong> mendapat <strong>Perisai Anti-Ular</strong> (+60 pts)!`, 'warn');
+          renderPawns();
+          await sleep(320);
+        }
+
+        if (player.pos > 1 && player.pos < 36) {
+          const victims = state.players.filter(o => o.id !== player.id && o.pos === player.pos);
+          if (victims.length) {
+            victims.forEach(v => { v.pos = Math.max(1, v.pos - 2); });
+            player.score += 40;
+            addLog(`Senggol! <strong>${escapeHtml(player.name)}</strong> menggeser ${victims.map(v => escapeHtml(v.name)).join(', ')} mundur 2 petak (+40 pts)!`, 'warn');
+            renderPawns();
+            await sleep(340);
+          }
+        }
+
+        if (player.pos >= 36) {
+          player.pos = 36;
+          player.score += 250;
+          finishGame(player);
+          return;
+        }
+
+        if (QUIZ_TILES.has(player.pos)) {
+          const qIndex = (quizIdx !== null && quizIdx >= 0) ? (quizIdx % QUIZ_BANK.length) : Math.floor(Math.random() * QUIZ_BANK.length);
+          openQuizForPlayer(player, qIndex, rollValue);
+          return;
+        }
+
+        completeTurn(player, rollValue);
+      }
+
+      // =========================================================================
+      // QUIZ FLOW
+      // =========================================================================
+      function openQuizForPlayer(player, qIndex, rollValue) {
+        const qObj = QUIZ_BANK[qIndex];
+        state.pendingQuiz = { player, qObj, rollValue };
+
+        if (player.isBot) {
+          const correct = Math.random() < 0.7;
+          setTimeout(() => resolveQuizOutcome(correct ? qObj.ans : (qObj.ans + 1) % 4, true), 620);
+          return;
+        }
+
+        const isMyQuiz = state.playMode !== 'online' || player.id === state.myId;
+        ui.quizPlayerNote.textContent = isMyQuiz
+          ? `Giliran ${player.name} menjawab Kuis Bonus:`
+          : `${player.name} sedang menjawab Kartu Kuis...`;
+        ui.quizQuestion.textContent = qObj.q;
+        ui.quizFeedback.textContent = '';
+        ui.quizOpts.innerHTML = qObj.opts.map((opt, idx) =>
+          `<button type="button" class="quiz-opt-btn" data-opt="${idx}" ${isMyQuiz ? '' : 'disabled'}>${String.fromCharCode(65 + idx)}. ${escapeHtml(opt)}</button>`
+        ).join('');
+
+        ui.quizOpts.querySelectorAll('[data-opt]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const chosen = Number(btn.dataset.opt);
+            if (state.playMode === 'online') SDK.sendAction('QUIZ_ANSWER', { chosen });
+            resolveQuizOutcome(chosen, false);
+          });
+        });
+
+        ui.quizModal.classList.add('open');
+      }
+
+      async function resolveQuizOutcome(chosenIdx, silentBot = false) {
+        const ctxQ = state.pendingQuiz;
+        if (!ctxQ) return;
+        state.pendingQuiz = null;
+
+        const { player, qObj, rollValue } = ctxQ;
+        const isCorrect = chosenIdx === qObj.ans;
+
+        if (!silentBot) {
+          ui.quizOpts.querySelectorAll('[data-opt]').forEach((b, i) => {
+            b.disabled = true;
+            if (i === qObj.ans) b.classList.add('correct');
+            else if (i === chosenIdx && !isCorrect) b.classList.add('wrong');
+          });
+          ui.quizFeedback.textContent = isCorrect
+            ? 'Benar! Bonus maju +2 langkah & +100 poin!'
+            : `Kurang tepat. Jawaban benar: ${qObj.opts[qObj.ans]}.`;
+          await sleep(1050);
+          ui.quizModal.classList.remove('open');
+        }
+
+        if (isCorrect) {
+          player.score += 100;
+          player.pos = Math.min(36, player.pos + 2);
+          addLog(`Kuis benar! <strong>${escapeHtml(player.name)}</strong> melesat +2 langkah ke Petak ${player.pos} (+100 pts)!`, 'good');
+          renderPawns();
+          await sleep(340);
+          if (player.pos >= 36) {
+            player.score += 250;
+            finishGame(player);
+            return;
+          }
+        } else {
+          player.score += 10;
+          addLog(`<strong>${escapeHtml(player.name)}</strong> belum tepat menjawab kuis (Jawaban: ${escapeHtml(qObj.opts[qObj.ans])}).`);
+        }
+
+        completeTurn(player, rollValue);
+      }
+
+      function completeTurn(player, rollValue) {
+        reportScoreToHub(false);
+        if (rollValue === 6 && !state.gameOver) {
+          addLog(`Dadu 6! <strong>${escapeHtml(player.name)}</strong> mendapat giliran lempar ekstra!`, 'good');
+        } else {
+          state.turnIdx = (state.turnIdx + 1) % state.players.length;
+          if (state.turnIdx === 0) state.turnCount++;
+        }
+        state.busy = false;
+        syncTurnUI();
+
+        const nextP = state.players[state.turnIdx];
+        if (!state.gameOver && nextP && nextP.isBot) {
+          state.botTimer = setTimeout(() => {
+            const r = 1 + Math.floor(Math.random() * 6);
+            executeRoll(r, null, false);
+          }, 700);
+        }
+      }
+
+      function finishGame(winner) {
+        state.gameOver = true;
+        state.busy = false;
+        renderPawns();
+        renderRoster();
+        syncTurnUI();
+        reportScoreToHub(true);
+
+        const ranked = state.players.slice().sort((a, b) => (b.pos - a.pos) || (b.score - a.score));
+        addLog(`<strong>${escapeHtml(winner.name)}</strong> mencapai Petak 36 (Finis) pertama kali!`, 'good');
+
+        ui.winBody.innerHTML = `
+          <p style="font-size:1.05rem;font-weight:800;color:var(--primary);">Pemenang: ${escapeHtml(winner.name)}!</p>
+          <p>Berhasil mencapai garis finis Petak 36 dengan total <strong>${winner.score} poin</strong>.</p>
+          <div style="display:flex;flex-direction:column;gap:5px;">
+            ${ranked.map((p, i) => `<div class="roster-row"><span><strong>#${i + 1}</strong> ${escapeHtml(p.name)}</span><span class="r-meta">Petak ${p.pos} &middot; ${p.score} pts</span></div>`).join('')}
+          </div>
+        `;
+        ui.winModal.classList.add('open');
+      }
+
+      // =========================================================================
+      // BUTTON & ONLINE SYNC
+      // =========================================================================
+      ui.rollBtn.addEventListener('click', () => {
+        if (!canCurrentClientRoll()) return;
+        const r = 1 + Math.floor(Math.random() * 6);
+        executeRoll(r, null, false);
+      });
+
+      function triggerReset() {
+        const startIdx = state.playMode === 'solo' ? 0 : Math.floor(Math.random() * state.players.length);
+        if (state.playMode === 'online') {
+          if (SDK.role !== 'host') return;
+          SDK.sendAction('RESET_BOARD', { startIdx });
+        }
+        resetSameRoster(startIdx);
+      }
+
+      document.getElementById('resetMatchBtn').addEventListener('click', triggerReset);
+      document.getElementById('playAgainWinBtn').addEventListener('click', triggerReset);
+      document.getElementById('closeWinBtn').addEventListener('click', () => ui.winModal.classList.remove('open'));
+
+      function resetSameRoster(startIdx = 0) {
+        clearBotTimer();
+        state.busy = false;
+        state.gameOver = false;
+        state.turnIdx = startIdx % Math.max(1, state.players.length);
+        state.turnCount = 1;
+        state.players.forEach(p => { p.pos = 1; p.score = 0; p.shield = false; });
+        ui.logBox.innerHTML = '';
+        ui.winModal.classList.remove('open');
+        ui.quizModal.classList.remove('open');
+        renderDice(1);
+        const starter = state.players[state.turnIdx];
+        addLog(`Permainan baru dimulai! Giliran pertama: <strong>${escapeHtml(starter ? starter.name : 'Pemain 1')}</strong>.`, 'good');
+        syncTurnUI();
+      }
+
+      if (SDK) {
+        SDK.on('config', () => {
+          if (state.turnCount === 1 && state.players.every(p => p.pos === 1)) {
+            initFromSDK();
+          } else if (SDK.mode === 'online' && Array.isArray(SDK.players)) {
+            SDK.players.forEach((rp, idx) => {
+              if (!state.players.find(x => x.id === rp.id)) {
+                state.players.push({
+                  id: rp.id, name: rp.name, pos: 1, score: 0, shield: false, isBot: false,
+                  color: PAWN_COLORS[idx % PAWN_COLORS.length]
+                });
+              }
+            });
+            syncTurnUI();
+          }
+        });
+
+        SDK.on('rematch', () => resetSameRoster(Math.floor(Math.random() * Math.max(1, state.players.length))));
+
+        SDK.on('action', ({ action, data }) => {
+          if (action === 'DICE_ROLL') {
+            if (typeof data.turnIdx === 'number') state.turnIdx = data.turnIdx;
+            executeRoll(data.roll, data.quizIdx, true);
+          } else if (action === 'QUIZ_ANSWER') {
+            resolveQuizOutcome(data.chosen, false);
+          } else if (action === 'RESET_BOARD') {
+            resetSameRoster(data.startIdx || 0);
+          }
+        });
+      }
+
+      // =========================================================================
+      // IN-MODULE LOCAL 2-8P SETUP MODAL
+      // =========================================================================
+      const partyModal = document.getElementById('partyModal');
+      const partyModeSel = document.getElementById('partyModeSel');
+      const partyCountSel = document.getElementById('partyCountSel');
+      const partyCountWrap = document.getElementById('partyCountWrap');
+      const partyNamesWrap = document.getElementById('partyNamesWrap');
+
+      function renderPartyInputs() {
+        const isLocal = partyModeSel.value === 'local';
+        partyCountWrap.style.display = isLocal ? 'flex' : 'none';
+        partyNamesWrap.style.display = isLocal ? 'grid' : 'none';
+        if (!isLocal) return;
+        const n = Number(partyCountSel.value);
+        partyNamesWrap.innerHTML = '';
+        for (let i = 0; i < n; i++) {
+          const cur = (state.players[i] && !state.players[i].isBot && state.players[i].name) || `Pemain ${i + 1}`;
+          const d = document.createElement('div');
+          d.className = 'field-col';
+          d.innerHTML = `<label>Pemain ${i + 1}</label><input type="text" class="field-input" value="${escapeHtml(cur)}" maxlength="16" />`;
+          partyNamesWrap.appendChild(d);
+        }
+      }
+
+      partyModeSel.addEventListener('change', renderPartyInputs);
+      partyCountSel.addEventListener('change', renderPartyInputs);
+      document.getElementById('partySetupBtn').addEventListener('click', () => {
+        if (state.playMode === 'online') {
+          addLog('Kelola anggota Room Online lewat tombol Mabar di bar atas.', 'warn');
+          return;
+        }
+        partyModeSel.value = 'local';
+        renderPartyInputs();
+        partyModal.classList.add('open');
+      });
+      document.getElementById('closePartyBtn').addEventListener('click', () => partyModal.classList.remove('open'));
+      document.getElementById('cancelPartyBtn').addEventListener('click', () => partyModal.classList.remove('open'));
+
+      document.getElementById('applyPartyBtn').addEventListener('click', () => {
+        clearBotTimer();
+        state.busy = false;
+        state.gameOver = false;
+        state.turnCount = 1;
+        ui.logBox.innerHTML = '';
+        ui.winModal.classList.remove('open');
+
+        if (partyModeSel.value === 'solo') {
+          state.playMode = 'solo';
+          state.players = [
+            { id: 'p1', name: 'Anda', pos: 1, score: 0, shield: false, isBot: false, color: PAWN_COLORS[0] },
+            { id: 'b1', name: 'Bot Bima', pos: 1, score: 0, shield: false, isBot: true, color: PAWN_COLORS[1] },
+            { id: 'b2', name: 'Bot Nadia', pos: 1, score: 0, shield: false, isBot: true, color: PAWN_COLORS[2] },
+            { id: 'b3', name: 'Bot Raka', pos: 1, score: 0, shield: false, isBot: true, color: PAWN_COLORS[3] }
+          ];
+          state.turnIdx = 0;
+          ui.modeBadge.textContent = 'Solo vs 3 Bot';
+        } else {
+          const inputs = [...partyNamesWrap.querySelectorAll('input')];
+          state.playMode = 'local';
+          state.players = inputs.map((inp, i) => ({
+            id: `p${i + 1}`,
+            name: inp.value.trim() || `Pemain ${i + 1}`,
+            pos: 1,
+            score: 0,
+            shield: false,
+            isBot: false,
+            color: PAWN_COLORS[i % PAWN_COLORS.length]
+          }));
+          state.turnIdx = Math.floor(Math.random() * state.players.length);
+          ui.modeBadge.textContent = `Mabar Lokal (${state.players.length} Pemain)`;
+        }
+
+        partyModal.classList.remove('open');
+        renderDice(1);
+        const starter = state.players[state.turnIdx];
+        addLog(`Permainan <strong>${state.players.length} Pemain</strong> dimulai! Giliran pertama (acak): <strong>${escapeHtml(starter.name)}</strong>.`, 'good');
+        syncTurnUI();
+      });
+
+      // =========================================================================
+      // TUTORIAL MODAL
+      // =========================================================================
+      const guideModal = document.getElementById('guideModal');
+      const dontShowGuide = document.getElementById('dontShowGuide');
+      const GUIDE_KEY = 'ulinkeun_guide_ular_tangga_v1';
+
+      function openGuide() {
+        dontShowGuide.checked = localStorage.getItem(GUIDE_KEY) === '1';
+        guideModal.classList.add('open');
+      }
+      function closeGuide() {
+        localStorage.setItem(GUIDE_KEY, dontShowGuide.checked ? '1' : '0');
+        guideModal.classList.remove('open');
+      }
+      document.getElementById('guideBtn').addEventListener('click', openGuide);
+      document.getElementById('closeGuideBtn').addEventListener('click', closeGuide);
+      document.getElementById('startAfterGuideBtn').addEventListener('click', closeGuide);
+      guideModal.addEventListener('click', (e) => { if (e.target === guideModal) closeGuide(); });
+
+      // Boot
+      buildBoard();
+      initFromSDK();
+      if (localStorage.getItem(GUIDE_KEY) !== '1') openGuide();
+    })();
+  </script>
+</body>
+</html>

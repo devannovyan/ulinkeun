@@ -1,0 +1,431 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>A* Maze Runner — Labirin Prosedural &amp; Pathfinder</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --font-sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      --font-mono: "JetBrains Mono", Consolas, monospace;
+      --bg: #f1f5f9;
+      --surface: #ffffff;
+      --surface-soft: #f8fafc;
+      --border: #e2e8f0;
+      --border-strong: #cbd5e1;
+      --text: #0f172a;
+      --text-secondary: #475569;
+      --text-muted: #64748b;
+      --primary: #0284c7;
+      --primary-hover: #0369a1;
+      --emerald: #059669;
+      --radius-lg: 16px;
+      --radius-md: 12px;
+      --radius-sm: 8px;
+      --shadow-sm: 0 4px 12px rgba(15, 23, 42, 0.06);
+      --shadow-md: 0 14px 32px rgba(15, 23, 42, 0.14);
+    }
+
+    [data-theme="dark"] {
+      --bg: #0f1218;
+      --surface: #161b24;
+      --surface-soft: #1c222e;
+      --border: #273041;
+      --border-strong: #374359;
+      --text: #f1f5f9;
+      --text-secondary: #cbd5e1;
+      --text-muted: #94a3b8;
+      --primary: #38bdf8;
+      --primary-hover: #0ea5e9;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: var(--font-sans); background: var(--bg); color: var(--text); min-height: 100vh; transition: background-color 0.2s, color 0.2s; }
+    .top-trim { height: 4px; background: linear-gradient(90deg, #0284c7, #06b6d4, #10b981); }
+    html.is-embedded .top-trim, html.is-embedded #themeToggle { display: none !important; }
+
+    .app { max-width: 780px; margin: 0 auto; padding: clamp(14px, 3vw, 24px) clamp(12px, 3vw, 20px) 44px; display: flex; flex-direction: column; gap: 14px; }
+    .topbar { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+    .brand { display: flex; align-items: center; gap: 11px; }
+    .brand-logo { width: 40px; height: 40px; border-radius: 10px; background: linear-gradient(135deg, #0284c7, #06b6d4); color: #fff; display: grid; place-items: center; font-family: var(--font-mono); font-weight: 800; box-shadow: 0 4px 12px rgba(2, 132, 199, 0.28); }
+    .brand-title { font-size: 1.2rem; font-weight: 800; }
+    .brand-sub { font-size: 0.78rem; color: var(--text-muted); }
+
+    .actions { display: flex; gap: 8px; }
+    .icon-btn { height: 36px; padding: 0 11px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface); color: var(--text-secondary); font-family: var(--font-sans); font-size: 0.8rem; font-weight: 600; cursor: pointer; }
+    .icon-btn:hover { color: var(--text); background: var(--surface-soft); }
+
+    .toolbar { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-md); padding: 10px 14px; display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; box-shadow: var(--shadow-sm); }
+    .seg { display: inline-flex; background: var(--surface-soft); border: 1px solid var(--border); padding: 3px; border-radius: 8px; gap: 3px; }
+    .seg button { border: none; background: transparent; color: var(--text-secondary); height: 30px; padding: 0 10px; border-radius: 6px; font-family: var(--font-sans); font-size: 0.78rem; font-weight: 600; cursor: pointer; }
+    .seg button.active { background: var(--primary); color: #fff; }
+    .stats-row { display: flex; gap: 8px; font-family: var(--font-mono); font-size: 0.8rem; font-weight: 700; flex-wrap: wrap; }
+    .sp { padding: 5px 9px; border-radius: 7px; background: var(--surface-soft); border: 1px solid var(--border); }
+
+    .stage-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: clamp(12px, 2.4vw, 18px); box-shadow: var(--shadow-sm); display: flex; flex-direction: column; align-items: center; gap: 12px; }
+    .ctrl-bar { width: 100%; display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .btn { height: 36px; padding: 0 14px; border-radius: 8px; font-family: var(--font-sans); font-size: 0.8rem; font-weight: 700; cursor: pointer; border: 1px solid transparent; }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-ghost { background: var(--surface-soft); color: var(--text-secondary); border-color: var(--border); }
+    .btn-active { background: #10b981; color: #fff; }
+
+    .canvas-wrap { width: 100%; max-width: 480px; aspect-ratio: 1 / 1; border-radius: 12px; overflow: hidden; border: 2px solid #1e293b; background: #0f172a; touch-action: none; }
+    canvas { width: 100%; height: 100%; display: block; }
+
+    .dpad { display: none; grid-template-columns: repeat(3, 56px); gap: 6px; }
+    .dpad button { height: 46px; border-radius: 10px; border: 1px solid var(--border); background: var(--surface-soft); color: var(--text); font-weight: 800; font-size: 1rem; cursor: pointer; }
+    .status-msg { font-size: 0.82rem; font-weight: 600; color: var(--text-secondary); text-align: center; }
+
+    .modal-backdrop { position: fixed; inset: 0; background: rgba(15,23,42,0.58); backdrop-filter: blur(3px); display: none; align-items: center; justify-content: center; padding: 16px; z-index: 50; }
+    .modal-backdrop.open { display: flex; }
+    .modal-panel { width: 100%; max-width: 480px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); overflow: hidden; box-shadow: var(--shadow-md); }
+    .modal-head { display: flex; justify-content: space-between; align-items: center; padding: 14px 18px; border-bottom: 1px solid var(--border); background: var(--surface-soft); }
+    .modal-head h2 { font-size: 0.98rem; font-weight: 800; }
+    .modal-body { padding: 16px 18px; display: flex; flex-direction: column; gap: 10px; font-size: 0.85rem; color: var(--text-secondary); }
+    .modal-body strong { color: var(--text); }
+    .tut-point { display: flex; gap: 9px; padding: 9px 12px; border-radius: 8px; background: var(--surface-soft); border: 1px solid var(--border); font-size: 0.82rem; }
+    .tut-dot { width: 9px; height: 9px; border-radius: 50%; margin-top: 5px; flex-shrink: 0; }
+    .modal-foot { padding: 12px 18px; border-top: 1px solid var(--border); background: var(--surface-soft); display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
+    .optout { display: inline-flex; align-items: center; gap: 6px; font-size: 0.75rem; color: var(--text-muted); cursor: pointer; }
+
+    @media (max-width: 600px) { .brand-sub { display: none; } .dpad { display: grid; } }
+  </style>
+</head>
+<body>
+  <div class="top-trim"></div>
+  <main class="app">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-logo">A*</div>
+        <div>
+          <h1 class="brand-title">A* Maze Runner</h1>
+          <p class="brand-sub">Labirin prosedural DFS dengan pembanding rute terpendek algoritma A*.</p>
+        </div>
+      </div>
+      <div class="actions">
+        <button id="guideBtn" class="icon-btn" type="button">Cara Main</button>
+        <button id="themeToggle" class="icon-btn" type="button">Tema</button>
+      </div>
+    </header>
+
+    <section class="toolbar">
+      <div class="seg" id="sizeSeg">
+        <button type="button" class="active" data-n="13">13&times;13</button>
+        <button type="button" data-n="19">19&times;19</button>
+        <button type="button" data-n="25">25&times;25</button>
+      </div>
+      <div class="stats-row">
+        <span class="sp">Langkah: <span id="stepsVal">0</span></span>
+        <span class="sp">Optimal A*: <span id="optVal">0</span></span>
+        <span class="sp">Selesai: <span id="clearedVal">0</span></span>
+      </div>
+    </section>
+
+    <section class="stage-card">
+      <div class="ctrl-bar">
+        <button id="showAstarBtn" class="btn btn-ghost" type="button">Tampilkan Jalur A*</button>
+        <button id="newMazeBtn" class="btn btn-primary" type="button">Labirin Baru</button>
+      </div>
+
+      <div class="canvas-wrap" id="canvasWrap">
+        <canvas id="canvas" width="480" height="480"></canvas>
+      </div>
+
+      <div class="dpad">
+        <span></span><button type="button" data-dir="U">&uarr;</button><span></span>
+        <button type="button" data-dir="L">&larr;</button><button type="button" data-dir="D">&darr;</button><button type="button" data-dir="R">&rarr;</button>
+      </div>
+      <p class="status-msg" id="statusMsg">Arahkan titik biru dari sudut kiri atas menuju portal hijau di kanan bawah!</p>
+    </section>
+  </main>
+
+  <div class="modal-backdrop" id="guideModal" role="dialog" aria-modal="true">
+    <div class="modal-panel">
+      <div class="modal-head">
+        <h2>Panduan A* Maze Runner</h2>
+        <button type="button" class="icon-btn" id="closeGuideBtn">&times;</button>
+      </div>
+      <div class="modal-body">
+        <p><strong>A* Maze Runner</strong> membuat labirin acak setiap sesi menggunakan algoritma <em>Recursive Backtracker</em>, lalu menghitung jalur terpendeknya dengan algoritma <strong>A* (A-Star)</strong>.</p>
+        <div class="tut-point"><span class="tut-dot" style="background:#38bdf8;"></span><span><strong>Navigasi:</strong> Gerakkan pion biru menggunakan Panah / WASD (PC) atau tombol arah / swipe (HP) menuju portal hijau di pojok kanan bawah.</span></div>
+        <div class="tut-point"><span class="tut-dot" style="background:#10b981;"></span><span><strong>Bandingkan dengan A*:</strong> Skor efisiensi Anda diukur dari seberapa dekat jumlah langkah Anda dengan <em>Optimal A*</em>!</span></div>
+        <div class="tut-point"><span class="tut-dot" style="background:#f59e0b;"></span><span><strong>Visualisasi A*:</strong> Klik tombol <em>Tampilkan Jalur A*</em> kapan saja untuk mengintip rute optimal kuning dari posisi Anda saat ini.</span></div>
+      </div>
+      <div class="modal-foot">
+        <label class="optout"><input type="checkbox" id="hideGuideChk" /><span>Jangan tampilkan otomatis</span></label>
+        <button type="button" class="btn btn-primary" id="startGuideBtn">Mulai Bermain</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="../../assets/module-mp.js"></script>
+  <script>
+    const canvas = document.getElementById('canvas');
+    const ctx = canvas.getContext('2d');
+
+    let N = 13, maze = [], player = { r: 0, c: 0 }, goal = { r: 12, c: 12 };
+    let steps = 0, optimalLen = 0, showAstar = false, won = false;
+    let cleared = Number(localStorage.getItem('maze_cleared') || 0);
+    let trail = new Set();
+
+    const el = {
+      sizeSeg: document.getElementById('sizeSeg'),
+      stepsVal: document.getElementById('stepsVal'),
+      optVal: document.getElementById('optVal'),
+      clearedVal: document.getElementById('clearedVal'),
+      showAstarBtn: document.getElementById('showAstarBtn'),
+      newMazeBtn: document.getElementById('newMazeBtn'),
+      canvasWrap: document.getElementById('canvasWrap'),
+      statusMsg: document.getElementById('statusMsg'),
+      guideModal: document.getElementById('guideModal'),
+      guideBtn: document.getElementById('guideBtn'),
+      closeGuideBtn: document.getElementById('closeGuideBtn'),
+      startGuideBtn: document.getElementById('startGuideBtn'),
+      hideGuideChk: document.getElementById('hideGuideChk'),
+      themeToggle: document.getElementById('themeToggle')
+    };
+    el.clearedVal.textContent = cleared;
+
+    // Generate perfect maze (each cell has walls: { U, R, D, L })
+    function generateMaze(n) {
+      const grid = Array.from({ length: n }, () => Array.from({ length: n }, () => ({ U: true, R: true, D: true, L: true, vis: false })));
+      const stack = [{ r: 0, c: 0 }];
+      grid[0][0].vis = true;
+
+      const dirs = [
+        { k: 'U', opp: 'D', dr: -1, dc: 0 },
+        { k: 'R', opp: 'L', dr: 0, dc: 1 },
+        { k: 'D', opp: 'U', dr: 1, dc: 0 },
+        { k: 'L', opp: 'R', dr: 0, dc: -1 }
+      ];
+
+      while (stack.length) {
+        const cur = stack[stack.length - 1];
+        const neighbors = dirs.filter(d => {
+          const nr = cur.r + d.dr, nc = cur.c + d.dc;
+          return nr >= 0 && nr < n && nc >= 0 && nc < n && !grid[nr][nc].vis;
+        });
+        if (!neighbors.length) { stack.pop(); continue; }
+        const pick = neighbors[Math.floor(Math.random() * neighbors.length)];
+        const nr = cur.r + pick.dr, nc = cur.c + pick.dc;
+        grid[cur.r][cur.c][pick.k] = false;
+        grid[nr][nc][pick.opp] = false;
+        grid[nr][nc].vis = true;
+        stack.push({ r: nr, c: nc });
+      }
+      return grid;
+    }
+
+    // A* Shortest Path Solver (Manhattan heuristic)
+    function solveAStar(start, target) {
+      const key = (r, c) => `${r},${c}`;
+      const open = [{ r: start.r, c: start.c, g: 0, f: Math.abs(start.r - target.r) + Math.abs(start.c - target.c) }];
+      const cameFrom = new Map();
+      const gScore = new Map([[key(start.r, start.c), 0]]);
+
+      const dirs = [
+        { k: 'U', dr: -1, dc: 0 },
+        { k: 'R', dr: 0, dc: 1 },
+        { k: 'D', dr: 1, dc: 0 },
+        { k: 'L', dr: 0, dc: -1 }
+      ];
+
+      while (open.length) {
+        open.sort((a, b) => a.f - b.f);
+        const cur = open.shift();
+        if (cur.r === target.r && cur.c === target.c) {
+          const path = [];
+          let currKey = key(cur.r, cur.c);
+          while (currKey) {
+            const [pr, pc] = currKey.split(',').map(Number);
+            path.push({ r: pr, c: pc });
+            currKey = cameFrom.get(currKey);
+          }
+          return path.reverse();
+        }
+
+        for (const d of dirs) {
+          if (maze[cur.r][cur.c][d.k]) continue;
+          const nr = cur.r + d.dr, nc = cur.c + d.dc;
+          const nk = key(nr, nc);
+          const tg = cur.g + 1;
+          if (!gScore.has(nk) || tg < gScore.get(nk)) {
+            cameFrom.set(nk, key(cur.r, cur.c));
+            gScore.set(nk, tg);
+            open.push({ r: nr, c: nc, g: tg, f: tg + Math.abs(nr - target.r) + Math.abs(nc - target.c) });
+          }
+        }
+      }
+      return [];
+    }
+
+    function initGame() {
+      maze = generateMaze(N);
+      player = { r: 0, c: 0 };
+      goal = { r: N - 1, c: N - 1 };
+      steps = 0; won = false;
+      trail = new Set(['0,0']);
+      const optPath = solveAStar(player, goal);
+      optimalLen = Math.max(1, optPath.length - 1);
+
+      el.stepsVal.textContent = '0';
+      el.optVal.textContent = optimalLen;
+      el.statusMsg.textContent = 'Arahkan pion biru ke portal hijau di sudut kanan bawah!';
+      draw();
+    }
+
+    function stepDir(d) {
+      if (won || el.guideModal.classList.contains('open')) return;
+      if (maze[player.r][player.c][d]) return;
+      if (d === 'U') player.r--;
+      else if (d === 'D') player.r++;
+      else if (d === 'L') player.c--;
+      else player.c++;
+
+      steps++;
+      trail.add(`${player.r},${player.c}`);
+      el.stepsVal.textContent = steps;
+
+      const distRem = Math.abs(goal.r - player.r) + Math.abs(goal.c - player.c);
+      const maxDist = (N - 1) * 2;
+      const pct = Math.max(0, Math.min(99, Math.round(((maxDist - distRem) / maxDist) * 100)));
+
+      if (player.r === goal.r && player.c === goal.c) {
+        won = true;
+        cleared++;
+        localStorage.setItem('maze_cleared', String(cleared));
+        el.clearedVal.textContent = cleared;
+        const eff = Math.min(100, Math.round((optimalLen / Math.max(1, steps)) * 100));
+        el.statusMsg.textContent = `Finis! ${steps} langkah (Optimal A*: ${optimalLen} · Efisiensi ${eff}%).`;
+        notifyParent();
+        if (window.PlayLabSDK && PlayLabSDK.isMultiplayer()) {
+          PlayLabSDK.reportProgress({ score: eff * 10, progress: 100, detail: `${steps} langkah · Efisiensi ${eff}%`, finished: true, won: true });
+        }
+      } else if (window.PlayLabSDK && PlayLabSDK.isMultiplayer()) {
+        PlayLabSDK.reportProgress({ score: pct * 5, progress: pct, detail: `${steps} langkah (${pct}%)` });
+      }
+      draw();
+    }
+
+    function draw() {
+      const cell = canvas.width / N;
+      ctx.fillStyle = '#0f172a';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      // Player visited trail
+      ctx.fillStyle = 'rgba(56, 189, 248, 0.14)';
+      trail.forEach(k => {
+        const [r, c] = k.split(',').map(Number);
+        ctx.fillRect(c * cell + 2, r * cell + 2, cell - 4, cell - 4);
+      });
+
+      // A* Path Overlay
+      if (showAstar) {
+        const path = solveAStar(player, goal);
+        if (path.length > 1) {
+          ctx.strokeStyle = '#facc15';
+          ctx.lineWidth = Math.max(2.5, cell * 0.22);
+          ctx.lineCap = 'round';
+          ctx.lineJoin = 'round';
+          ctx.beginPath();
+          path.forEach((p, idx) => {
+            const x = (p.c + 0.5) * cell, y = (p.r + 0.5) * cell;
+            if (idx === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+          });
+          ctx.stroke();
+        }
+      }
+
+      // Goal Portal
+      ctx.fillStyle = '#10b981';
+      ctx.beginPath();
+      ctx.roundRect(goal.c * cell + cell * 0.18, goal.r * cell + cell * 0.18, cell * 0.64, cell * 0.64, 5);
+      ctx.fill();
+
+      // Player Beacon
+      ctx.fillStyle = '#38bdf8';
+      ctx.beginPath();
+      ctx.arc((player.c + 0.5) * cell, (player.r + 0.5) * cell, cell * 0.31, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Maze Walls
+      ctx.strokeStyle = '#cbd5e1';
+      ctx.lineWidth = Math.max(1.6, cell * 0.09);
+      ctx.beginPath();
+      for (let r = 0; r < N; r++) {
+        for (let c = 0; c < N; c++) {
+          const x = c * cell, y = r * cell, w = maze[r][c];
+          if (w.U) { ctx.moveTo(x, y); ctx.lineTo(x + cell, y); }
+          if (w.R) { ctx.moveTo(x + cell, y); ctx.lineTo(x + cell, y + cell); }
+          if (w.D) { ctx.moveTo(x, y + cell); ctx.lineTo(x + cell, y + cell); }
+          if (w.L) { ctx.moveTo(x, y); ctx.lineTo(x, y + cell); }
+        }
+      }
+      ctx.stroke();
+    }
+
+    document.addEventListener('keydown', (e) => {
+      const m = { ArrowUp: 'U', w: 'U', W: 'U', ArrowDown: 'D', s: 'D', S: 'D', ArrowLeft: 'L', a: 'L', A: 'L', ArrowRight: 'R', d: 'R', D: 'R' };
+      if (m[e.key]) { e.preventDefault(); stepDir(m[e.key]); }
+    });
+
+    let sx = 0, sy = 0;
+    el.canvasWrap.addEventListener('pointerdown', (e) => { sx = e.clientX; sy = e.clientY; });
+    el.canvasWrap.addEventListener('pointerup', (e) => {
+      const dx = e.clientX - sx, dy = e.clientY - sy;
+      if (Math.max(Math.abs(dx), Math.abs(dy)) < 22) return;
+      stepDir(Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'R' : 'L') : (dy > 0 ? 'D' : 'U'));
+    });
+    document.querySelectorAll('.dpad button').forEach(b => b.addEventListener('click', () => stepDir(b.dataset.dir)));
+
+    el.showAstarBtn.addEventListener('click', () => {
+      showAstar = !showAstar;
+      el.showAstarBtn.textContent = showAstar ? 'Sembunyikan A*' : 'Tampilkan Jalur A*';
+      el.showAstarBtn.className = showAstar ? 'btn btn-active' : 'btn btn-ghost';
+      draw();
+    });
+
+    el.newMazeBtn.addEventListener('click', initGame);
+    el.sizeSeg.addEventListener('click', (e) => {
+      const b = e.target.closest('button');
+      if (!b) return;
+      N = Number(b.dataset.n);
+      el.sizeSeg.querySelectorAll('button').forEach(x => x.classList.toggle('active', x === b));
+      initGame();
+    });
+
+    function openGuide() { el.hideGuideChk.checked = localStorage.getItem('maze_hide_guide') === '1'; el.guideModal.classList.add('open'); }
+    function closeGuide() {
+      if (el.hideGuideChk.checked) localStorage.setItem('maze_hide_guide', '1'); else localStorage.removeItem('maze_hide_guide');
+      el.guideModal.classList.remove('open');
+    }
+    el.guideBtn.addEventListener('click', openGuide);
+    el.closeGuideBtn.addEventListener('click', closeGuide);
+    el.startGuideBtn.addEventListener('click', closeGuide);
+    el.guideModal.addEventListener('click', (e) => { if (e.target === el.guideModal) closeGuide(); });
+
+    function applyTheme(t) { document.documentElement.setAttribute('data-theme', t); localStorage.setItem('maze_theme', t); }
+    applyTheme(localStorage.getItem('maze_theme') || 'light');
+    el.themeToggle.addEventListener('click', () => applyTheme(document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark'));
+
+    const params = new URLSearchParams(location.search);
+    if (params.get('embed') === '1') {
+      document.documentElement.classList.add('is-embedded');
+      if (params.get('theme')) applyTheme(params.get('theme'));
+    }
+    window.addEventListener('message', (e) => { if (e.data?.type === 'SET_THEME') applyTheme(e.data.theme); });
+    function notifyParent() { if (window.parent !== window) window.parent.postMessage({ type: 'MODULE_STATS', module: 'maze-runner', cleared }, '*'); }
+
+    if (window.PlayLabSDK) {
+      PlayLabSDK.on('rematch', initGame);
+      PlayLabSDK.on('config', initGame);
+    }
+
+    initGame(); notifyParent();
+    if (localStorage.getItem('maze_hide_guide') !== '1') openGuide();
+  </script>
+</body>
+</html>
